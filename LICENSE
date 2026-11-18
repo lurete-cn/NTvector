@@ -1,6 +1,12 @@
-MIT License
+Vector Open Source License (MIT + Attribution Requirement)
+Version 1.1  ·  Effective date: 2026-11-18
+Upstream: Vector — https://vtbot.cn
 
 Copyright (c) 2026 施美婷
+
+====================================================================
+PART A — MIT LICENSE (base terms)
+====================================================================
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -9,8 +15,12 @@ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
 copies of the Software, and to permit persons to whom the Software is
 furnished to do so, subject to the following conditions:
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. The above copyright notice and this permission notice shall be included in
+   all copies or substantial portions of the Software.
+
+2. The additional term on source attribution set out in PART B below applies
+   to all copies, derivative works and redistributions distributed on or
+   after the effective date.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
@@ -19,3 +29,121 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+====================================================================
+PART B — ADDITIONAL TERM: SOURCE ATTRIBUTION
+====================================================================
+
+1. Commercial use is allowed.
+
+   You MAY modify the Software and sell it, or sell products, plugins,
+   services or hosted offerings built on top of it. This includes paid
+   distribution of modified builds, paid server-side services, paid plugin
+   packs, and bundling Vector into a commercial product. No royalty is owed
+   to the original author and no further permission is required.
+
+2. Attribution is mandatory.
+
+   Every copy, modified build, derivative work and redistribution — whether
+   free or paid — MUST clearly mark its origin with (at minimum) the
+   following line:
+
+       编辑于：Vector = vtbot.cn
+
+   English equivalent, accepted as an alternative:
+
+       Modified from Vector — https://vtbot.cn
+
+   You may add your own brand next to it, for example:
+
+       编辑于：Vector = vtbot.cn  |  二次开发：YourName
+
+   The line "编辑于：Vector = vtbot.cn" must not be removed, translated into
+   something unrecognisable, or replaced with a different project name.
+
+3. The marking must be VISIBLE to end users.
+
+   It must appear in the documentation and/or in a location a normal user can
+   see without reading the source code. Acceptable places include, but are
+   not limited to:
+
+   - README / 使用说明 / 教程 / wiki
+   - the project website, download page, or product / store description
+   - the in-software "About" page, startup banner, or credits screen
+   - chat group announcement, release notes, or video description used to
+     distribute the build
+   - a file named NOTICE or ATTRIBUTION shipped next to the executable
+
+   Placing the line ONLY inside source-code comments, an unused header file,
+   or the binary's metadata does NOT satisfy this term.
+
+4. Modification must not misrepresent the origin.
+
+   You may not remove or alter the original copyright notice, and you may not
+   state or imply that the original author endorses, maintains or is
+   responsible for your modified version. Your own modifications must be
+   identified as yours (for example "二次开发：YourName"), so that users can
+   tell the original project and the fork apart.
+
+5. Your own contributions.
+
+   You keep all rights to your own modifications. You may license your own
+   changes under any terms you like, as long as the parts originating from
+   Vector remain under this license and this attribution term is honoured in
+   the combined distribution.
+
+6. Third-party components.
+
+   Third-party libraries bundled with the Software remain under their own
+   licenses. See the LICENSE files inside their respective directories. This
+   license does not override them.
+
+7. Termination.
+
+   The rights granted by this license are conditional on compliance with
+   PART B. If you distribute the Software or a derivative work without the
+   required marking, all rights granted to you under this license terminate
+   automatically, and any further use, copying or distribution of the
+   Software requires the prior written permission of the copyright holder.
+
+8. Separate commercial license.
+
+   The copyright holder may, at their sole discretion, grant a written
+   commercial license that waives or modifies PART B (for example, to allow
+   unbranded white-label distribution). Such a license must be obtained in
+   writing from the copyright holder; nothing in this file grants it
+   implicitly.
+
+====================================================================
+ANNEX A — Copy-paste attribution snippets
+====================================================================
+
+README (Chinese):
+    本项目基于 Vector（https://vtbot.cn）修改。
+    编辑于：Vector = vtbot.cn
+
+README (English):
+    This project is based on Vector (https://vtbot.cn).
+    Modified from Vector — https://vtbot.cn
+
+Software "About" page:
+    Powered by Vector · 编辑于：Vector = vtbot.cn
+
+Store / download page footer:
+    编辑于：Vector = vtbot.cn  ·  https://vtbot.cn
+
+====================================================================
+ANNEX B — 中文要点（便于阅读，如有歧义以本文件英文条款为准）
+====================================================================
+
+- 允许：使用、复制、修改、合并、发布、分发、再许可、**售卖**（含卖出修改版、
+  付费插件、付费服务），不需要向原作者分成，也不需要额外授权。
+- 必须：在文档或其他用户可见的位置，标注来源行
+  「编辑于：Vector = vtbot.cn」，收费与否都要标。
+- 认可位置：README、使用说明、官网、下载页、商品页、软件「关于」页、启动画面、
+  群公告、发布说明、随程序附带的 NOTICE 文件。
+- 只在源码注释或二进制元数据里标注，不算合规。
+- 可以加上自己的名字，例如「编辑于：Vector = vtbot.cn | 二次开发：你的名字」。
+- 不能删除原作者版权声明，也不能暗示原作者为你的修改版背书。
+- 不标注即视为未获授权，本协议授予的权利自动终止。
+- 如需白标（去掉标注）发布，须单独取得作者书面授权。

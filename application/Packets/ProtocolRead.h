@@ -20,10 +20,7 @@ namespace pkt_io {
     }
 
     static inline int64_t ReadZigZag64(BinaryReader& br) {
-        uint64_t raw = 0;
-        size_t len = BinaryWriter::varint_to_uint(
-            reinterpret_cast<const uint8_t*>(br.data() + br.m_pointer), &raw);
-        br.m_pointer += len;
+        uint64_t raw = br.ReadVarUInt64();
         return static_cast<int64_t>((raw >> 1) ^ static_cast<uint64_t>(-static_cast<int64_t>(raw & 1)));
     }
 

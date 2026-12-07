@@ -1,16 +1,5 @@
 #include "Respawn.h"
 
-// 辅助函数：读取 varuint64 (无符号变长 64 位整数)
-static uint64_t ReadVarUInt64(BinaryReader& br) {
-    uint64_t value;
-    size_t len = BinaryWriter::varint_to_uint(
-        reinterpret_cast<const uint8_t*>(br.data() + br.m_pointer),
-        &value
-    );
-    br.m_pointer += len;
-    return value;
-}
-
 uint32_t Respawn::ID()
 {
     return IDRespawn;
@@ -27,7 +16,7 @@ void Respawn::Deserializ(std::vector<unsigned char> pack)
     State = br.ReadUInt8();
 
     // 3. 读取 EntityRuntimeID (varuint64)
-    EntityRuntimeID = ReadVarUInt64(br);
+    EntityRuntimeID = br.ReadVarUInt64();
 }
 
 std::vector<unsigned char> Respawn::Serializ()

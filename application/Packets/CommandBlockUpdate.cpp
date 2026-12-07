@@ -1,17 +1,6 @@
 #include "CommandBlockUpdate.h"
 #include "ProtocolRead.h"
 
-// 辅助函数：读取 varuint64 (无符号变长 64 位整数)
-static uint64_t ReadVarUInt64(BinaryReader& br) {
-    uint64_t value;
-    size_t len = BinaryWriter::varint_to_uint(
-        reinterpret_cast<const uint8_t*>(br.data() + br.m_pointer),
-        &value
-    );
-    br.m_pointer += len;
-    return value;
-}
-
 // 辅助函数：读取 BlockPos (UBlockPos - 使用 varint 编码)
 static BlockPos ReadUBlockPos(BinaryReader& br) {
     BlockPos pos;
@@ -57,7 +46,7 @@ void CommandBlockUpdate::Deserializ(std::vector<unsigned char> pack)
     else {
         // 矿车中的命令方块
         // 2. 读取 MinecartEntityRuntimeID (varuint64)
-        MinecartEntityRuntimeID = ReadVarUInt64(br);
+        MinecartEntityRuntimeID = br.ReadVarUInt64();
     }
 
     // 6. 读取 Command (string)

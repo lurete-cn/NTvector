@@ -151,9 +151,6 @@ public:
     void WriteFloat(float data);
     void WriteDouble(double data);
     // ��Ʒ���д�뺯��
-    void WriteItemStack(const ItemStack& item);
-    void WriteItemInstance(const ItemInstance& item);
-    void WriteNBTData(const std::unordered_map<std::string, std::string>& nbt);
     void WriteStringVector(const std::vector<std::string>& strings);
 
 

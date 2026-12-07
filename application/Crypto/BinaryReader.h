@@ -51,10 +51,7 @@ public:
     float ReadFloat();
     double ReadDouble();
 
-    // 物品相关读取函数
-    void ReadItemStack(ItemStack& item);
-    void ReadItemInstance(ItemInstance& item);
-    void ReadNBTData(std::unordered_map<std::string, std::string>& nbt);
+    // 字符串数组（varint 个数 + 若干 varint 长度前缀字符串）
     void ReadStringVector(std::vector<std::string>& strings);
 
     // 辅助读取函数

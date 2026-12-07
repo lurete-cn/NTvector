@@ -64,7 +64,6 @@ static PyObject* pkt_read_bool(PyObject* self, PyObject* args) {
     if (!PyArg_ParseTuple(args, "y#i", &data, &dlen, &off)) return NULL;
     CHECK_BOUNDS(off, 1, dlen);
     PyObject* val = data[off] ? Py_True : Py_False;
-    Py_INCREF(val);
     return Py_BuildValue("(Oi)", val, off + 1);
 }
 
@@ -104,7 +103,9 @@ static PyObject* pkt_read_string(PyObject* self, PyObject* args) {
     CHECK_BOUNDS(new_off, (Py_ssize_t)slen, dlen);
     // MCPE string fields are UTF-8 text: return a proper Py3 str (decoded).
     PyObject* s = PyUnicode_DecodeUTF8(data + new_off, (Py_ssize_t)slen, "surrogateescape");
-    return Py_BuildValue("(Oi)", s, new_off + (int)slen);
+    if (!s) return NULL;
+    // "N" 直接接管 s 的引用；用 "O" 会再加一次引用导致每次调用泄漏一个字符串对象
+    return Py_BuildValue("(Ni)", s, new_off + (int)slen);
 }
 
 static PyObject* pkt_read_u16(PyObject* self, PyObject* args) {
@@ -175,7 +176,8 @@ static PyObject* pkt_read_bytes(PyObject* self, PyObject* args) {
     if (!PyArg_ParseTuple(args, "y#ii", &data, &dlen, &off, &count)) return NULL;
     CHECK_BOUNDS(off, count, dlen);
     PyObject* s = PyBytes_FromStringAndSize(data + off, count);
-    return Py_BuildValue("(Oi)", s, off + count);
+    if (!s) return NULL;
+    return Py_BuildValue("(Ni)", s, off + count);
 }
 
 // ── batch unpack ────────────────────────────────────────────

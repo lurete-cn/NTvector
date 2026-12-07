@@ -27,7 +27,7 @@ private:
 
     // 在安全常量范围内动态扩容
     void ensureCapacity(size_t required) {
-        size_t currentCap = buffer.capacity();
+        size_t currentCap = buffer.size();
         if (required <= currentCap) return;
 
         size_t newCap = currentCap * 2;
@@ -83,7 +83,7 @@ public:
         size_t required = writePos + packetTotal;
 
         // 物理容量不够，动态扩容（不超过 256MB）
-        if (required > buffer.capacity()) {
+        if (required > buffer.size()) {
             ensureCapacity(required);
         }
 
@@ -131,7 +131,7 @@ public:
         if (!ready || shutdownFlag) return false;
 
         size_t required = writePos + packetTotal;
-        if (required > buffer.capacity()) {
+        if (required > buffer.size()) {
             ensureCapacity(required);
         }
 
@@ -202,7 +202,7 @@ public:
     }
 
     size_t currentCapacity() const {
-        return buffer.capacity();
+        return buffer.size();
     }
 
     bool hasData() const {
@@ -241,7 +241,7 @@ public:
     BufferStats getStats() const {
         BufferStats stats;
         stats.size = writePos;
-        stats.capacity = buffer.capacity();
+        stats.capacity = buffer.size();
         stats.sending = isSending;
         stats.shutdown = shutdownFlag;
         return stats;

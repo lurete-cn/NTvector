@@ -319,7 +319,7 @@ void CallbackManager::onIDMovePlayer(ConnectInstance* m_session, std::vector<uin
     {
         player->SetPosition(mp.Position, true);
         player->SetRotation(mp.Pitch, mp.Yaw, mp.HeadYaw, true);
-        player->AddInput((PlayerAuthInputData)37);
+        player->AddInput(HANDLED_TELEPORT);
         PythonEventEngine engine;
         engine.trigger("on_move_player", mp.Position.x, mp.Position.y, mp.Position.z);
     }
@@ -420,7 +420,7 @@ void CallbackManager::runLoopAuthInput(ClientInstance* ctx)
     a.headYaw = player.headYaw;
     a.inputData = player.inputData;
     // 锟节讹拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷珊锟揭伙拷锟斤拷锟缴撅拷锟侥匡拷锟皆拷兀锟斤拷锟斤拷锟斤拷锟斤拷锟叫э拷锟?
-    ctx->getLocalPlayer()->RemoveInput((PlayerAuthInputData)37);
+    ctx->getLocalPlayer()->RemoveInput(HANDLED_TELEPORT);
     //a.inputData.push_back((PlayerAuthInputData)0x18);
     //a.inputData.push_back((PlayerAuthInputData)0x31);
     //a.inputData.push_back((PlayerAuthInputData)0x33);

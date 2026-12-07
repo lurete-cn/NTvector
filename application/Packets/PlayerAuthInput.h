@@ -39,7 +39,8 @@ enum PlayerAuthInputData
     STOP_GLIDING,//停止滑翔
     PERFORM_ITEM_INTERACTION,//物品交互
     PERFORM_BLOCK_ACTIONS,//方块操作
-    PERFORM_ITEM_STACK_REQUEST//物品堆请求
+    PERFORM_ITEM_STACK_REQUEST,//物品堆请求
+    HANDLED_TELEPORT = 37//已处理服务端传送（对应协议 InputFlag 第 37 位 handled_teleport）
 };
 enum InputMode {
     UNDEFINED,//未知

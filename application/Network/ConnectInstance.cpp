@@ -264,8 +264,8 @@ void ConnectInstance::HandlePakcet(unsigned char* data, size_t length) {
                 break;
             }
             std::string payload = std::string((const char*)(br2.Read(packetlength - length)), packetlength - length);
-            // ID=5 的内核事件触发时写入 dis.log
-            if (packetid == 5) {
+            // Disconnect（ID=5）的内核事件触发时写入 dis.log
+            if (packetid == IDDisconnect) {
                 static std::mutex dis_log_mutex;
                 std::lock_guard<std::mutex> lock(dis_log_mutex);
                 std::ofstream dis_log("dis.log", std::ios::app);

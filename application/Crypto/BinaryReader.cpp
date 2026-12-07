@@ -1,7 +1,19 @@
 ﻿#include "BinaryReader.h"
+
+namespace {
+// 越界读取时返回的全零缓冲区（每线程一份）。调用方即使照常解引用或 memcpy，
+// 也只会读到 0，而不会访问数据缓冲区以外的内存。
+void* zeroBuffer(size_t size) {
+    static thread_local std::vector<uint8_t> zeros;
+    if (zeros.size() < size) zeros.resize(size);
+    std::fill(zeros.begin(), zeros.begin() + size, 0);
+    return zeros.data();
+}
+}
+
 BinaryReader::BinaryReader(void* data, int length)
     : m_buffer(nullptr), m_size(0), m_pointer(0) {
-    if (length == 0)
+    if (length <= 0 || data == nullptr)
         return;
     m_size = length;
     m_buffer = new uint8_t[length];
@@ -15,10 +27,12 @@ BinaryReader::~BinaryReader() {
 BinaryReader::BinaryReader(BinaryReader&& other) noexcept
     : m_buffer(other.m_buffer),
     m_size(other.m_size),
-    m_pointer(other.m_pointer) {
+    m_pointer(other.m_pointer),
+    m_failed(other.m_failed) {
     other.m_buffer = nullptr;
     other.m_size = 0;
     other.m_pointer = 0;
+    other.m_failed = false;
 }
 BinaryReader& BinaryReader::operator=(BinaryReader&& other) noexcept {
     if (this != &other) {
@@ -27,27 +41,56 @@ BinaryReader& BinaryReader::operator=(BinaryReader&& other) noexcept {
         m_buffer = other.m_buffer;
         m_size = other.m_size;
         m_pointer = other.m_pointer;
+        m_failed = other.m_failed;
 
         other.m_buffer = nullptr;
         other.m_size = 0;
         other.m_pointer = 0;
+        other.m_failed = false;
     }
     return *this;
 }
+void BinaryReader::markFailed() {
+    m_failed = true;
+    m_pointer = m_size;
+}
 void* BinaryReader::Read(size_t size) {
-    if (size == 0) return 0;
-
-    void* p = (void*)(m_buffer + m_pointer);
-    m_pointer += size;
-    return p;
+    return m_reade(size);
 }
 void* BinaryReader::m_reade(size_t size) {
     if (size == 0) return 0;
 
+    if (m_buffer == nullptr || size > remaining()) {
+        markFailed();
+        return zeroBuffer(size);
+    }
     void* p = (void*)(m_buffer + m_pointer);
-    //void* p = m_buffer;
     m_pointer += size;
     return p;
+}
+size_t BinaryReader::readVarUIntBounded(uint64_t& value) {
+    value = 0;
+    uint64_t result = 0;
+    unsigned shift = 0;
+    size_t len = 0;
+    const size_t avail = remaining();
+    while (true) {
+        // 与原实现一致：最多 10 字节；数据不足或超长都视为失败
+        if (len >= avail || len >= 10) {
+            markFailed();
+            return 0;
+        }
+        uint8_t byte = m_buffer[m_pointer + len];
+        ++len;
+        result |= (uint64_t)(byte & 0x7F) << shift;
+        shift += 7;
+        if ((byte & 0x80) == 0) {
+            break;
+        }
+    }
+    m_pointer += len;
+    value = result;
+    return len;
 }
 // 结构体读取
 Vec3 BinaryReader::ReadVec3() {
@@ -120,32 +163,35 @@ const uint8_t* BinaryReader::data() const {
     return m_buffer;
 }
 
+// 注意：以下 ReadVarInt* 都按无符号 LEB128 读取原始值，不做 zigzag 还原（与原实现一致）
 int BinaryReader::ReadVarInt() {
-    int64_t length;
-    size_t len = BinaryWriter::varint_to_int(m_buffer + m_pointer, &length);
-    m_pointer += len;
-    return length;
+    uint64_t value;
+    readVarUIntBounded(value);
+    return (int)value;
 }
 int BinaryReader::ReadVarInt_out(uint32_t& readpot) {
-    int64_t length;
-    size_t len = BinaryWriter::varint_to_int(m_buffer + m_pointer, &length);
-    m_pointer += len;
-    readpot = len;
-    return length;
+    uint64_t value;
+    readpot = (uint32_t)readVarUIntBounded(value);
+    return (int)value;
 }
 unsigned int BinaryReader::ReadVarUInt() {
-    uint64_t length;
-    size_t len = BinaryWriter::varint_to_uint(m_buffer + m_pointer, &length);
-    m_pointer += len;
-    return length;
+    uint64_t value;
+    readVarUIntBounded(value);
+    return (unsigned int)value;
 }
 
 int64_t BinaryReader::ReadVarInt64()
 {
-    int64_t length;
-    size_t len = BinaryWriter::varint_to_int(m_buffer + m_pointer, &length);
-    m_pointer += len;
-    return length;
+    uint64_t value;
+    readVarUIntBounded(value);
+    return (int64_t)value;
+}
+
+uint64_t BinaryReader::ReadVarUInt64()
+{
+    uint64_t value;
+    readVarUIntBounded(value);
+    return value;
 }
 
 long long BinaryReader::ReadInt64_Big()
@@ -190,6 +236,11 @@ void BinaryReader::ReadStringVector(std::vector<std::string>& strings) {
     ReadVarInt32(count);
 
     strings.clear();
+    // 每个字符串至少占 1 字节长度前缀，count 超过剩余字节数必然是畸形数据
+    if (count < 0 || (size_t)count > remaining()) {
+        if (count != 0) markFailed();
+        return;
+    }
     strings.reserve(count);
 
     for (int32_t i = 0; i < count; i++) {
@@ -340,6 +391,12 @@ void BinaryReader::ReadByteSlice(std::vector<uint8_t>& data) {
     int32_t size = 0;
     ReadVarInt32(size);
 
+    // 负长度或超过剩余字节时，resize 会申请巨量内存或之后越界读取
+    if (size < 0 || (size_t)size > remaining()) {
+        markFailed();
+        data.clear();
+        return;
+    }
     data.resize(size);
     if (size > 0) {
         memcpy(data.data(), Read(size), size);
@@ -350,6 +407,11 @@ void BinaryReader::ReadStringUTF(std::string& str) {
     int32_t size = 0;
     ReadVarInt32(size);
 
+    if (size < 0 || (size_t)size > remaining()) {
+        markFailed();
+        str.clear();
+        return;
+    }
     str.resize(size);
     if (size > 0) {
         memcpy(&str[0], Read(size), size);
@@ -358,5 +420,10 @@ void BinaryReader::ReadStringUTF(std::string& str) {
 std::string BinaryReader::ReadString()
 {
     size_t length = ReadVarUInt();
+    if (length > remaining()) {
+        markFailed();
+        return std::string();
+    }
+    if (length == 0) return std::string();
     return std::string((char*)Read(length), length);
 }

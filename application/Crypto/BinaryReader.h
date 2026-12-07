@@ -36,6 +36,7 @@ public:
     int ReadVarInt();
     unsigned int ReadVarUInt();
     int64_t ReadVarInt64();
+    uint64_t ReadVarUInt64();
 
     long long ReadInt64_Big();
     unsigned long long ReadUInt64_Big();
@@ -70,11 +71,20 @@ public:
     // 获取buffer中的数据指针
     const uint8_t* data() const;
 
-    size_t m_pointer;    // 当前缓冲区容量
+    // 边界检查：任何一次读取越界后 failed() 返回 true，
+    // 越界的读取一律得到 0 / 空串，读指针停在末尾，不会越界访问内存
+    bool failed() const { return m_failed; }
+    size_t remaining() const { return m_pointer < m_size ? m_size - m_pointer : 0; }
+
+    size_t m_pointer;    // 当前读取位置
 private:
     void* m_reade(size_t size);
+    void markFailed();
+    // 带边界检查的 varint 解码：成功返回消耗的字节数，失败返回 0 并置失败标志
+    size_t readVarUIntBounded(uint64_t& value);
     uint8_t* m_buffer;    // 数据缓冲区
     size_t m_size;        // 当前数据大小
+    bool m_failed = false;
 
     // 内部扩容函数
     //void grow(size_t minCapacity);

@@ -442,7 +442,5 @@ void CallbackManager::runLoopAuthInput(ClientInstance* ctx)
     a.readyPosDeltaDirty = player.readyPosDeltaDirty;
     a.isOnGround = true;
     a.resetPosition = false;
-    std::vector<uint8_t> s = a.Serializ();
-    //cout << Easy::StringToHex(std::string((char*)s.data(), s.size())) << '\n';
     ctx->getInstance()->WritePacket(a);
 }

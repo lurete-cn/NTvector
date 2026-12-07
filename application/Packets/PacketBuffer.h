@@ -1,4 +1,14 @@
-﻿struct BufferSlice {
+﻿#pragma once
+#include "BinaryWriter.h"   // calculateVarintSizeFast / uint_to_varint
+#include <chrono>
+#include <condition_variable>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <mutex>
+#include <vector>
+
+struct BufferSlice {
     uint8_t* data;
     size_t size;
 

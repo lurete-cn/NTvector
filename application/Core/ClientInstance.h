@@ -128,8 +128,11 @@ public:
         pa.BlockFace = 1;
         getInstance()->WritePacket(pa);
 
-        std::vector<uint8_t> abcd = { 0xb8,0x02,0x04,0x00 };
-        getInstance()->WritePacket(abcd);
+        // 序列化结果与原先手写的字节 b8 02 04 00 完全相同（ID 312、END_LOADING_SCREEN、无 id）
+        ServerboundLoadingScreen loadingScreen;
+        loadingScreen.action = ServerboundLoadingScreen::Action::END_LOADING_SCREEN;
+        loadingScreen.hasLoadingScreenId = false;
+        getInstance()->WritePacket(loadingScreen);
     }
 
     void updateLocalPlayerStateOnServer() {

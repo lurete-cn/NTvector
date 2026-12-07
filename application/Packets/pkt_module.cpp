@@ -186,6 +186,15 @@ static PyObject* pkt_read_bytes(PyObject* self, PyObject* args) {
 //   s = string     h = u16    H = i16      i = u32
 //   I = i32        q = u64    Q = i64      f = f32    d = f64
 
+// unpack 专用：越界时先释放已累积的 result 列表再返回，避免出错路径泄漏
+#define UNPACK_CHECK_BOUNDS(off, need, len) do { \
+    if ((off) < 0 || (off) + (need) > (len)) { \
+        Py_DECREF(result); \
+        SetApiError(ApiPacketError, "pkt: read beyond buffer"); \
+        return NULL; \
+    } \
+} while(0)
+
 static PyObject* pkt_unpack(PyObject* self, PyObject* args) {
     const char* fmt;
     const char* data; Py_ssize_t dlen;
@@ -196,17 +205,18 @@ static PyObject* pkt_unpack(PyObject* self, PyObject* args) {
     int fmtlen = (int)strlen(fmt);
 
     PyObject* result = PyList_New(0);
+    if (!result) return NULL;
 
     for (int fi = 0; fi < fmtlen; fi++) {
         PyObject* val = NULL;
         switch (fmt[fi]) {
         case 'b': {
-            CHECK_BOUNDS(off, 1, dlen);
+            UNPACK_CHECK_BOUNDS(off, 1, dlen);
             val = PyLong_FromLong(buf[off++]);
             break;
         }
         case '?': {
-            CHECK_BOUNDS(off, 1, dlen);
+            UNPACK_CHECK_BOUNDS(off, 1, dlen);
             val = buf[off++] ? Py_True : Py_False;
             Py_INCREF(val);
             break;
@@ -240,49 +250,49 @@ static PyObject* pkt_unpack(PyObject* self, PyObject* args) {
             break;
         }
         case 'h': {
-            CHECK_BOUNDS(off, 2, dlen);
+            UNPACK_CHECK_BOUNDS(off, 2, dlen);
             unsigned short v; memcpy(&v, data + off, 2);
             val = PyLong_FromLong(v); off += 2;
             break;
         }
         case 'H': {
-            CHECK_BOUNDS(off, 2, dlen);
+            UNPACK_CHECK_BOUNDS(off, 2, dlen);
             short v; memcpy(&v, data + off, 2);
             val = PyLong_FromLong(v); off += 2;
             break;
         }
         case 'i': {
-            CHECK_BOUNDS(off, 4, dlen);
+            UNPACK_CHECK_BOUNDS(off, 4, dlen);
             unsigned int v; memcpy(&v, data + off, 4);
             val = PyLong_FromUnsignedLong(v); off += 4;
             break;
         }
         case 'I': {
-            CHECK_BOUNDS(off, 4, dlen);
+            UNPACK_CHECK_BOUNDS(off, 4, dlen);
             int v; memcpy(&v, data + off, 4);
             val = PyLong_FromLong(v); off += 4;
             break;
         }
         case 'q': {
-            CHECK_BOUNDS(off, 8, dlen);
+            UNPACK_CHECK_BOUNDS(off, 8, dlen);
             unsigned long long v; memcpy(&v, data + off, 8);
             val = PyLong_FromUnsignedLongLong(v); off += 8;
             break;
         }
         case 'Q': {
-            CHECK_BOUNDS(off, 8, dlen);
+            UNPACK_CHECK_BOUNDS(off, 8, dlen);
             long long v; memcpy(&v, data + off, 8);
             val = PyLong_FromLongLong(v); off += 8;
             break;
         }
         case 'f': {
-            CHECK_BOUNDS(off, 4, dlen);
+            UNPACK_CHECK_BOUNDS(off, 4, dlen);
             float v; memcpy(&v, data + off, 4);
             val = PyFloat_FromDouble(v); off += 4;
             break;
         }
         case 'd': {
-            CHECK_BOUNDS(off, 8, dlen);
+            UNPACK_CHECK_BOUNDS(off, 8, dlen);
             double v; memcpy(&v, data + off, 8);
             val = PyFloat_FromDouble(v); off += 8;
             break;
@@ -293,11 +303,15 @@ static PyObject* pkt_unpack(PyObject* self, PyObject* args) {
             return NULL;
         }
         }
+        if (!val) { Py_DECREF(result); return NULL; }
         PyList_Append(result, val);
         Py_DECREF(val);
     }
 
-    PyList_Append(result, PyLong_FromLong(off));
+    PyObject* offObj = PyLong_FromLong(off);
+    if (!offObj) { Py_DECREF(result); return NULL; }
+    PyList_Append(result, offObj);
+    Py_DECREF(offObj);
     PyObject* tuple = PyList_AsTuple(result);
     Py_DECREF(result);
     return tuple;

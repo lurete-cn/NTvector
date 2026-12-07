@@ -188,6 +188,7 @@ size_t BinaryWriter::calculateVarintSizeFast(int32_t value) {
     return 5;  // int32_t ��� 5 �ֽڣ�������λ��
 }
 size_t BinaryWriter::varint_to_int(const uint8_t* data, int64_t* value) {
+    *value = 0;   // 解码失败（返回 0）时调用方拿到的是 0，而不是未初始化的值
     int64_t result = 0;
     size_t len = 0;
     unsigned shift = 0;
@@ -210,6 +211,7 @@ size_t BinaryWriter::varint_to_int(const uint8_t* data, int64_t* value) {
     return len;
 }
 size_t BinaryWriter::varint_to_uint(const uint8_t* data, uint64_t* value) {
+    *value = 0;   // 同上
     uint64_t result = 0;
     size_t len = 0;
     unsigned shift = 0;

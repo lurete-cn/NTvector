@@ -72,7 +72,10 @@ void CallbackManager::onServerToClientHandshake(ConnectInstance* m_session, std:
     EVP_PKEY* EC_PUBLIC_EVP_KEY = EVP_PKEY_new();
     ECDSA::EC_KEY_AS_EVP_PKEY(EC_PUBLIC_EVP_KEY, EC_PUBLIC_KEY);
     LOG(LOG_NETWORK, "[Callback] Deriving shared secret via ECDH");
-    string eckey = string((char*)ECC::derive_shared_secret(m_session->EC_KEY, EC_PUBLIC_EVP_KEY, &size), 0x30);
+    unsigned char* sharedSecret = ECC::derive_shared_secret(m_session->EC_KEY, EC_PUBLIC_EVP_KEY, &size);
+    string eckey = string((char*)sharedSecret, 0x30);
+    free(sharedSecret);                      // derive_shared_secret 内部用 malloc 分配
+    EVP_PKEY_free(EC_PUBLIC_EVP_KEY);        // 经 EVP_PKEY_assign_EC_KEY 持有 EC_PUBLIC_KEY，一并释放
     unsigned char hash[32];
     calculate_sha256((salt + eckey).data(), 0x40, hash);
     m_session->setSessionKey(vector<uint8_t>(hash, hash + 32));

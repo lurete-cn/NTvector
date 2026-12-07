@@ -223,6 +223,11 @@ void ConnectInstance::HandlePakcet(unsigned char* data, size_t length) {
     if (is_servertoclient) {
         //vector<unsigned char> packetdata2;
         RecvKey->decrypt(packetdata);
+        if (packetdata.size() < 8) {
+            // 不足 8 字节校验码时 datal - 8 会下溢成巨大值，直接丢弃
+            Logger::getInstance().log(LOG_ERROR, "Encrypted packet shorter than checksum, dropped");
+            return;
+        }
         unsigned char gcmsign[8];
         uint8_t* tp = packetdata.data();
         size_t datal = packetdata.size();
@@ -241,13 +246,23 @@ void ConnectInstance::HandlePakcet(unsigned char* data, size_t length) {
         packetdata.erase(packetdata.begin());
     if (!packetdata.empty()) {
         BinaryReader br(packetdata.data(), packetdata.size());
-        while (true) {
+        while (br.m_pointer < packetdata.size()) {
             uint32_t packetlength = br.ReadVarUInt();
+            // 长度为 0 或超过批量包剩余字节时，后续数据已不可信，停止拆包
+            if (packetlength == 0 || br.m_pointer > packetdata.size() ||
+                packetlength > packetdata.size() - br.m_pointer) {
+                Logger::getInstance().log(LOG_ERROR, "Invalid packet length in batch, rest of batch dropped");
+                break;
+            }
             char* packet = (char*)br.Read(packetlength);
 
             BinaryReader br2(packet, packetlength);
             uint32_t packetid;
             uint32_t length = br2.ReadVarUInt32(packetid);
+            if (length == 0 || length > packetlength) {
+                Logger::getInstance().log(LOG_ERROR, "Invalid packet id varint in batch, rest of batch dropped");
+                break;
+            }
             std::string payload = std::string((const char*)(br2.Read(packetlength - length)), packetlength - length);
             // ID=5 的内核事件触发时写入 dis.log
             if (packetid == 5) {
@@ -271,9 +286,6 @@ void ConnectInstance::HandlePakcet(unsigned char* data, size_t length) {
             }
             m_event_wrapper->invokeEventHandlers(packetid, payload);
             m_callback->invokeCallback(packetid, (const unsigned char*)(payload.c_str()), payload.size());
-            size_t d = br.m_pointer;
-            if (d == packetdata.size())
-                break;
         }
     }
 }

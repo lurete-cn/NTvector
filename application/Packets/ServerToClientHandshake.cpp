@@ -8,6 +8,5 @@ uint32_t ServerToClientHandshake::ID()
 void ServerToClientHandshake::Deserializ(std::vector<unsigned char> pack)
 {
     BinaryReader br(pack.data(), pack.size());
-    uint32_t l = br.ReadVarInt();
-    JWT = string((char*)br.Read(l),l);
+    JWT = br.ReadString();   // varuint 长度 + 字节，长度超出剩余数据时返回空串
 }

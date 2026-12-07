@@ -9,8 +9,7 @@ uint32_t PyRpc::ID()
 void PyRpc::Deserializ(std::vector<unsigned char> pack)
 {
     BinaryReader br(pack.data(), pack.size());
-    int lengt = br.ReadVarInt();
-    Data = string((char*)br.Read(lengt), lengt);
+    Data = br.ReadString();  // varuint 长度 + 字节，长度超出剩余数据时返回空串
     MsgID = br.ReadUInt32();
 }
 

@@ -16,12 +16,12 @@ void CallbackManager::onNetworkSetting(ConnectInstance* m_session, std::vector<u
     ns.Deserializ(packet);
     Logger::getInstance().log(LOG_INFO, " Compression algorithm: ", ns.CompressionAlgorithm);
     LOG(LOG_NETWORK, "[Callback] Network compression threshold: ", ns.CompressionThreshold);
-    if (ns.CompressionAlgorithm == 0) {
+    if (ns.CompressionAlgorithm == CompressionAlgorithmZlib) {
         LOG(LOG_NETWORK, "[Callback] Using Zlib compression algorithm");
         m_session->setCompressionAlgorithm(std::make_unique<ZlibCompress>());
         m_session->setNetworkSettingEnabled(true);
     }
-    else if (ns.CompressionAlgorithm == 2) {
+    else if (ns.CompressionAlgorithm == CompressionAlgorithmZlibStream) {
         LOG(LOG_NETWORK, "[Callback] Using Zlib Stream compression algorithm");
         m_session->setCompressionAlgorithm(std::make_unique<ZlibStreamCompressor>());
         m_session->setNetworkSettingEnabled(true);

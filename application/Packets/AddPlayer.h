@@ -5,8 +5,8 @@ class AddPlayer :
 {
 public:
     uint32_t ID() override;
+    // 只解析了 uuid 和用户名；这是服务端 -> 客户端的包，不需要 Serializ
     void Deserializ(std::vector<unsigned char> pack) override;
-    std::vector<unsigned char> Serializ() override;
     std::string uuid;
     std::string userName;
     uint64_t EntityRuntimeID = 0;

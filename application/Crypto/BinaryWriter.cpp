@@ -119,12 +119,12 @@ void BinaryWriter::WriteUInt32_Big(unsigned int data) {
 }
 void BinaryWriter::WriteInt64_Big(long long data)
 {
-    int data_ = EndianUtils::SwapEndian<unsigned long long>(data);
+    long long data_ = EndianUtils::SwapEndian<long long>(data);
     Write(&data_, 8);
 }
 void BinaryWriter::WriteUInt64_Big(unsigned long long data)
 {
-    unsigned int data_ = EndianUtils::SwapEndian<unsigned long long>(data);
+    unsigned long long data_ = EndianUtils::SwapEndian<unsigned long long>(data);
     Write(&data_, 8);
 }
 void BinaryWriter::WriteInt64(long long data)

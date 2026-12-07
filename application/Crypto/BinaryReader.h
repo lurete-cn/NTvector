@@ -1,8 +1,8 @@
-﻿#include "BinaryWriter.h"
+﻿#pragma once
+#include "BinaryWriter.h"
 #include "EndianUtils.h"
 #include <algorithm> // for std::move
 #include <cstring>   // for memcpy
-#pragma once
 class BinaryReader
 {
 public:

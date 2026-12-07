@@ -6,8 +6,8 @@ class ResourcePacksInfo :
 public:
 	uint32_t ID() override;
 	void Deserializ(std::vector<unsigned char> pack) override;
-	bool TexturePackRequired;
-	bool HasScripts;
+	bool TexturePackRequired = false;
+	bool HasScripts = false;
 	//std::vector<BehaviourPackInfo> BehaviourPacks;
 };
 

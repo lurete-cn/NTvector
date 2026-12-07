@@ -30,7 +30,7 @@ constexpr uint32_t CommandOriginExecutor = 15;
 // 命令来源结构
 struct CommandOrigin {
     uint32_t Origin = 0;              // 命令来源类型
-    std::array<uint8_t, 16> UUID;   // UUID (16 bytes)
+    std::array<uint8_t, 16> UUID{};   // UUID (16 bytes)
     std::string RequestID;            // 请求 ID
     int64_t PlayerUniqueID = 0;       // 仅当 Origin == DevConsole 或 Test 时存在
 };

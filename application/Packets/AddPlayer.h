@@ -9,14 +9,14 @@ public:
     std::vector<unsigned char> Serializ() override;
     std::string uuid;
     std::string userName;
-    uint64_t EntityRuntimeID;
+    uint64_t EntityRuntimeID = 0;
     std::string PlatformChatID;
-    Vec3 Position;
-    Vec3 Velocity;
-    float Pitch;
-    float Yaw;
-    float HeadYaw;
+    Vec3 Position{};
+    Vec3 Velocity{};
+    float Pitch = 0.0f;
+    float Yaw = 0.0f;
+    float HeadYaw = 0.0f;
     ItemInstance HeldItem;
-    int GameType;
+    int GameType = 0;
 };
 

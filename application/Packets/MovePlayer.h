@@ -37,11 +37,11 @@ public:
         Yaw = br.ReadFloat();
         HeadYaw = br.ReadFloat();
     }
-    __int64 EntityRuntimeID;
-    Vec3 Position;
-    float Pitch;
-    float Yaw;
-    float HeadYaw;
+    __int64 EntityRuntimeID = 0;
+    Vec3 Position{};
+    float Pitch = 0.0f;
+    float Yaw = 0.0f;
+    float HeadYaw = 0.0f;
     // 1.21.120 新增字段
     unsigned char Mode = 0;          // 0 normal, 1 reset, 2 teleport, 3 rotation
     bool OnGround = true;

@@ -6,7 +6,7 @@ class ResourcePackClientResponse :
 public:
 	uint32_t ID() override;
 	std::vector<unsigned char> Serializ() override;
-	char Response;
+	char Response = 0;
 	vector<string> PacksToDownload;
 };
 

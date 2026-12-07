@@ -6,6 +6,6 @@ class ClientCacheStatus :
 public:
 	uint32_t ID() override;
 	std::vector<unsigned char> Serializ() override;
-	bool Supported;
+	bool Supported = false;
 };
 

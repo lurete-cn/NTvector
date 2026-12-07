@@ -89,28 +89,28 @@ public:
         bw.WriteBool(resetPosition);
         return bw.vect();
     }
-    Vec2 headRotation;//Pitch 和 Yaw 表示玩家报告的旋转角度
-    Vec3 position;//表示玩家报告的当前位置
-	Vec2 MoveVector;//表示玩家报告的移动向量，通常是一个二维向量，表示玩家在水平面上的移动方向和速度（动量）
-    float headYaw;//表示玩家报告的头部水平旋转角度
+    Vec2 headRotation{};//Pitch 和 Yaw 表示玩家报告的旋转角度
+    Vec3 position{};//表示玩家报告的当前位置
+	Vec2 MoveVector{};//表示玩家报告的移动向量，通常是一个二维向量，表示玩家在水平面上的移动方向和速度（动量）
+    float headYaw = 0.0f;//表示玩家报告的头部水平旋转角度
 	std::vector<PlayerAuthInputData> inputData;//表示玩家的输入数据，通常是一个包含多个 PlayerAuthInputData 枚举值的列表，表示玩家当前的输入状态
-	InputMode InputMode;//表示玩家使用的输入设备类型，通常是一个 InputMode 枚举值，表示玩家是使用鼠标、触摸屏、手柄还是其他输入设备
-    int playMode;//指定玩家的游玩方式，它的值可能比较随机，可在上方找到
-    int interactionModel;//表示玩家使用的交互模型，是上方常量之一
-    float interactPitch;//用于物体交互的视角方向，例如 VR 或自定义摄像机 3.7新增
-	float interactYaw;//用于物体交互的视角方向，例如 VR 或自定义摄像机 3.7新增
-    __int64 Tick;//Tick表示发送该包时的服务器tick，用于CorrectPlayerMovePrediction
-    Vec3 delta;//表示旧位置和新位置的差值，该字段实际无太大用途，服务器可以自行计算
-	bool bypassMoveVector;//表示是否绕过服务器对 MoveVector 的预测和校正，直接使用客户端报告的 MoveVector 进行移动计算
-    Vec2 analogueMoveVector;//AnalogueMoveVector 是一个 Vec2，指定玩家移动方向，由模拟输入生成的 X / Z 组合值。
-	Vec3 cameraOrientation;//表示玩家报告的摄像机方向，通常是一个三维向量，表示玩家当前的摄像机朝向
-    Vec2 rawMoveVector;//表示原始的输入移动值
+	InputMode InputMode = UNDEFINED;//表示玩家使用的输入设备类型，通常是一个 InputMode 枚举值，表示玩家是使用鼠标、触摸屏、手柄还是其他输入设备
+    int playMode = 0;//指定玩家的游玩方式，它的值可能比较随机，可在上方找到
+    int interactionModel = 0;//表示玩家使用的交互模型，是上方常量之一
+    float interactPitch = 0.0f;//用于物体交互的视角方向，例如 VR 或自定义摄像机 3.7新增
+	float interactYaw = 0.0f;//用于物体交互的视角方向，例如 VR 或自定义摄像机 3.7新增
+    __int64 Tick = 0;//Tick表示发送该包时的服务器tick，用于CorrectPlayerMovePrediction
+    Vec3 delta{};//表示旧位置和新位置的差值，该字段实际无太大用途，服务器可以自行计算
+	bool bypassMoveVector = false;//表示是否绕过服务器对 MoveVector 的预测和校正，直接使用客户端报告的 MoveVector 进行移动计算
+    Vec2 analogueMoveVector{};//AnalogueMoveVector 是一个 Vec2，指定玩家移动方向，由模拟输入生成的 X / Z 组合值。
+	Vec3 cameraOrientation{};//表示玩家报告的摄像机方向，通常是一个三维向量，表示玩家当前的摄像机朝向
+    Vec2 rawMoveVector{};//表示原始的输入移动值
     /*以下字段均为网易特有字段*/
-    bool cameraDeparted;//是否开启分离相机
-    float thirdPersonPerspective;//unknown
-    float playerRotationToCamera;//unknown
-    bool readyPosDeltaDirty;//是否衰落伤害，false是有伤害
-    bool isOnGround;//玩家当前是否在地面
-	bool resetPosition;//是否要求客户端重置本地预测位置
+    bool cameraDeparted = false;//是否开启分离相机
+    float thirdPersonPerspective = 0.0f;//unknown
+    float playerRotationToCamera = 0.0f;//unknown
+    bool readyPosDeltaDirty = false;//是否衰落伤害，false是有伤害
+    bool isOnGround = false;//玩家当前是否在地面
+	bool resetPosition = false;//是否要求客户端重置本地预测位置
 };
 

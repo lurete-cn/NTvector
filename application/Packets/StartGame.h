@@ -6,11 +6,11 @@ class StartGame :
 public:
 	uint32_t ID() override;
 	void Deserializ(std::vector<unsigned char> pack) override;
-	__int64 playerEntityID;
-	__int64 EntityRuntimeID;
-	int gamemode;
-	Vec3 PlayerPosition;
-	float Pitch;
-	float Yaw;
+	__int64 playerEntityID = 0;
+	__int64 EntityRuntimeID = 0;
+	int gamemode = 0;
+	Vec3 PlayerPosition{};
+	float Pitch = 0.0f;
+	float Yaw = 0.0f;
 };
 

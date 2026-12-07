@@ -6,6 +6,6 @@ class PlayStatus :
 public:
 	uint32_t ID() override;
 	void Deserializ(std::vector<unsigned char> pack) override;
-	int32_t Status;
+	int32_t Status = 0;
 };
 

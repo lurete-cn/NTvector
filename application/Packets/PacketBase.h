@@ -312,6 +312,7 @@
 class PacketBase
 {
 public:
+	virtual ~PacketBase() = default;
 	virtual uint32_t ID();
 	virtual std::vector<unsigned char> Serializ();
 	virtual void Deserializ(std::vector<unsigned char> pack);

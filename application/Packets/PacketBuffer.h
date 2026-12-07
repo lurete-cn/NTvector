@@ -20,7 +20,8 @@ private:
     std::vector<uint8_t> buffer;
     size_t writePos = 0;
 
-    std::mutex mtx;
+    // mutable：const 查询函数也要加锁读取 writePos 等状态
+    mutable std::mutex mtx;
     std::condition_variable cv;
     bool isSending = false;
     bool shutdownFlag = false;
@@ -192,24 +193,30 @@ public:
     }
 
     bool isShutdown() const {
+        std::lock_guard<std::mutex> lock(mtx);
         return shutdownFlag;
     }
 
     // ======== 查询 ========
+    // 发送线程会在写入线程 appendData 的同时调用这些函数，必须加锁读取
 
     size_t currentSize() const {
+        std::lock_guard<std::mutex> lock(mtx);
         return writePos;
     }
 
     size_t currentCapacity() const {
+        std::lock_guard<std::mutex> lock(mtx);
         return buffer.size();
     }
 
     bool hasData() const {
+        std::lock_guard<std::mutex> lock(mtx);
         return writePos > 0;
     }
 
     double usage() const {
+        std::lock_guard<std::mutex> lock(mtx);
         return static_cast<double>(writePos) / static_cast<double>(MAX_SAFE_BUFFER_SIZE);
     }
 
@@ -239,6 +246,7 @@ public:
     };
 
     BufferStats getStats() const {
+        std::lock_guard<std::mutex> lock(mtx);
         BufferStats stats;
         stats.size = writePos;
         stats.capacity = buffer.size();

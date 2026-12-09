@@ -168,10 +168,6 @@ void CallbackManager::onStartGame(ConnectInstance* m_session, std::vector<uint8_
     ServerboundLoadingScreen loadingScreen;
     loadingScreen.action = ServerboundLoadingScreen::Action::START_LOADING_SCREEN;
     m_session->WritePacket(loadingScreen);
-    TickSync ts;
-    ts.ClientRequestTick = 0;
-    ts.ServerReceptionTick = 0;
-    m_session->WritePacket(ts);
     LOG(LOG_SCRIPTING, "[Callback] Triggering Python 'start_game' event");
     PythonEventEngine engine;
     engine.trigger("start_game", 0);
@@ -212,10 +208,6 @@ void CallbackManager::onStartGameEvent(ConnectInstance* m_session, std::vector<u
     ServerboundLoadingScreen loadingScreen;
     loadingScreen.action = ServerboundLoadingScreen::Action::START_LOADING_SCREEN;
     m_session->WritePacket(loadingScreen);
-    TickSync ts;
-    ts.ClientRequestTick = 0;
-    ts.ServerReceptionTick = 0;
-    m_session->WritePacket(ts);
     LOG(LOG_SCRIPTING, "[Callback] Triggering Python 'start_game' event");
     LOG(LOG_INFO, "[Callback] Game started successfully!");
 }

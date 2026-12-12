@@ -8,7 +8,7 @@ void ECC::openssl_error() {
     exit(EXIT_FAILURE);
 }
 
-// ������ԿΪ�ֽڴ�
+// 将公钥序列化为字节串
 unsigned char* ECC::export_public_key(EVP_PKEY* pkey, size_t* pubkey_len) {
     BIO* bio = BIO_new(BIO_s_mem());
     if (!bio) openssl_error();
@@ -33,7 +33,7 @@ unsigned char* ECC::export_public_key(EVP_PKEY* pkey, size_t* pubkey_len) {
     return pubkey;
 }
 
-// ���ֽڴ����빫Կ
+// 从字节串导入公钥
 EVP_PKEY* ECC::import_public_key(const unsigned char* pubkey, size_t pubkey_len) {
     BIO* bio = BIO_new_mem_buf(pubkey, pubkey_len);
     if (!bio) openssl_error();
@@ -51,7 +51,7 @@ EVP_PKEY* ECC::import_public_key(const unsigned char* pubkey, size_t pubkey_len)
 EVP_PKEY* ECC::GetECPair(std::string* EC_PUBLIC, std::string* EC_PRIVATE) {
     LOG(LOG_INFO, "[ECC] Generating EC key pair (secp384r1)");
 
-    // ���� secp384r1 ������Կ��
+    // 生成 secp384r1 曲线密钥对
     EC_KEY* ec_key = EC_KEY_new_by_curve_name(NID_secp384r1);
     if (!ec_key) {
         LOG(LOG_ERROR, "[ECC] Failed to create EC_KEY structure");
@@ -59,7 +59,7 @@ EVP_PKEY* ECC::GetECPair(std::string* EC_PUBLIC, std::string* EC_PRIVATE) {
         return NULL;
     }
 
-    // ������Կ��
+    // 生成密钥对
     if (EC_KEY_generate_key(ec_key) != 1) {
         LOG(LOG_ERROR, "[ECC] Failed to generate EC key pair");
         openssl_error();
@@ -67,7 +67,7 @@ EVP_PKEY* ECC::GetECPair(std::string* EC_PUBLIC, std::string* EC_PRIVATE) {
     }
     LOG(LOG_INFO, "[ECC] EC key pair generated successfully");
 
-    // ���� EVP_PKEY �ṹ���� EC_KEY �������
+    // 创建 EVP_PKEY 并关联 EC_KEY
     EVP_PKEY* pkey = EVP_PKEY_new();
     if (!pkey) {
         openssl_error();
@@ -79,7 +79,7 @@ EVP_PKEY* ECC::GetECPair(std::string* EC_PUBLIC, std::string* EC_PRIVATE) {
         return NULL;
     }
 
-    // ���� BIO �ڴ滺�����������
+    // 创建 BIO 内存缓冲区以保存 PEM
     BIO* bio_private = BIO_new(BIO_s_mem());
     BIO* bio_public = BIO_new(BIO_s_mem());
 
@@ -88,19 +88,19 @@ EVP_PKEY* ECC::GetECPair(std::string* EC_PUBLIC, std::string* EC_PRIVATE) {
         return NULL;
     }
 
-    // �� PKCS#8 ��ʽд��˽Կ
+    // 以 PKCS#8 格式写入私钥
     if (PEM_write_bio_PrivateKey(bio_private, pkey, NULL, NULL, 0, NULL, NULL) != 1) {
         openssl_error();
         return NULL;
     }
 
-    // �� PKCS#8 ��ʽд�빫Կ
+    // 以 PEM 格式写入公钥
     if (PEM_write_bio_PUBKEY(bio_public, pkey) != 1) {
         openssl_error();
         return NULL;
     }
 
-    // ��ȡ����������
+    // 获取缓冲区内容
     char* private_key_data;
     long private_key_len = BIO_get_mem_data(bio_private, &private_key_data);
 
@@ -109,16 +109,16 @@ EVP_PKEY* ECC::GetECPair(std::string* EC_PUBLIC, std::string* EC_PRIVATE) {
 
     EC_PRIVATE->assign(private_key_data, private_key_len);
     EC_PUBLIC->assign(public_key_data, public_key_len);
-    // ������Դ
+    // 释放资源
     BIO_free(bio_private);
     BIO_free(bio_public);
-    //EVP_PKEY_free(pkey); // ����Զ��ͷ� ec_key
+    // EVP_PKEY_free(pkey); // 会自动释放 ec_key
     return pkey;
 
 }
 
 
-// ִ��ECDH��Կ���������ɹ�����Կ
+// 执行 ECDH 密钥交换以生成共享密钥
 unsigned char* ECC::derive_shared_secret(EVP_PKEY* own_privkey, EVP_PKEY* peer_pubkey, size_t* secret_len) {
     LOG(LOG_NETWORK, "[ECC] Deriving shared secret via ECDH");
     EVP_PKEY_CTX* ctx = EVP_PKEY_CTX_new(own_privkey, NULL);
@@ -137,7 +137,7 @@ unsigned char* ECC::derive_shared_secret(EVP_PKEY* own_privkey, EVP_PKEY* peer_p
         openssl_error();
     }
 
-    // �Ȼ�ȡ������Կ����
+    // 先获取共享密钥长度
     size_t len;
     if (EVP_PKEY_derive(ctx, NULL, &len) <= 0) {
         EVP_PKEY_CTX_free(ctx);
@@ -162,7 +162,7 @@ unsigned char* ECC::derive_shared_secret(EVP_PKEY* own_privkey, EVP_PKEY* peer_p
     return secret;
 }
 
-// �� PEM �ַ������� EC ˽Կ
+// 从 PEM 字符串加载 EC 私钥
 EC_KEY* ECC::load_ec_private_key_from_pem(const std::string& pem_string) {
     BIO* bio = BIO_new_mem_buf(pem_string.data(), pem_string.size());
     if (!bio) {
@@ -179,7 +179,7 @@ EC_KEY* ECC::load_ec_private_key_from_pem(const std::string& pem_string) {
     return ec_key;
 }
 
-// �� PEM �ַ������� EC ��Կ
+// 从 PEM 字符串加载 EC 公钥
 EC_KEY* ECC::load_ec_public_key_from_pem(const std::string& pem_string) {
     BIO* bio = BIO_new_mem_buf(pem_string.data(), pem_string.size());
     if (!bio) {

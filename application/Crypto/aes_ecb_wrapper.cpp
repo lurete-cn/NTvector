@@ -5,7 +5,7 @@
 #include <openssl/evp.h>
 #include <openssl/err.h>
 
-// AES-128-ECB ���ܺ���
+// AES-128-ECB 加密函数
 static PyObject* aes_ecb128encrypt(PyObject* self, PyObject* args) {
     const char* key;
     const char* data;
@@ -28,7 +28,7 @@ static PyObject* aes_ecb128encrypt(PyObject* self, PyObject* args) {
     // output buffer
     unsigned char output[16];
 
-    // OpenSSL ����
+    // OpenSSL 初始化
     EVP_CIPHER_CTX* ctx = EVP_CIPHER_CTX_new();
     if (!ctx) {
         SetApiError(ApiCryptoError, "Failed to create cipher context");
@@ -52,11 +52,11 @@ static PyObject* aes_ecb128encrypt(PyObject* self, PyObject* args) {
 
     EVP_CIPHER_CTX_free(ctx);
 
-    // ���� bytes
+    // 返回 bytes
     return PyBytes_FromStringAndSize((char*)output, 16);
 }
 
-// AES-128-ECB ���ܺ���
+// AES-128-ECB 解密函数
 static PyObject* aes_ecb128decrypt(PyObject* self, PyObject* args) {
     const char* key;
     const char* data;
@@ -103,7 +103,7 @@ static PyObject* aes_ecb128decrypt(PyObject* self, PyObject* args) {
     return PyBytes_FromStringAndSize((char*)output, 16);
 }
 
-// ģ�鷽����
+// 模块方法表
 static PyMethodDef AesMethods[] = {
     {"ecb128encrypt", aes_ecb128encrypt, METH_VARARGS, "AES-128-ECB encrypt (16 bytes key, 16 bytes data)"},
     {"ecb128decrypt", aes_ecb128decrypt, METH_VARARGS, "AES-128-ECB decrypt (16 bytes key, 16 bytes data)"},

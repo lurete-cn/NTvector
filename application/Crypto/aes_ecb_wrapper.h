@@ -9,7 +9,7 @@
 extern "C" {
 #endif
 
-// ��ʼ��OpenSSL���̰߳�ȫ���ɶ�ε��ã�
+// 初始化 OpenSSL（线程安全，可多次调用）
 PyMODINIT_FUNC PyInit_aes(void);
 
 #ifdef __cplusplus

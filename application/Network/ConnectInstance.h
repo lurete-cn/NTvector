@@ -33,12 +33,12 @@ class ConnectInstance
 public:
 	using ReceiveCallback = std::function<void(ConnectInstance*, const std::vector<uint8_t>&)>;
 	ConnectInstance(std::string chain, std::string skindata, std::string ip, int port, EVP_PKEY* ec_key, ClientInstance*);
-    virtual ~ConnectInstance();                          // �� virtual
-    virtual void Connect();                              // �� virtual
-    virtual void Disconnect();                           // �� virtual
-    virtual int WritePacket(PacketBase& Packet);         // �� virtual
-    virtual int WritePacket(std::string Packet);         // �� virtual
-    virtual int WritePacket(std::vector<uint8_t> Packet);// �� virtual
+    virtual ~ConnectInstance();                          // 虚析构函数
+    virtual void Connect();                              // 虚函数
+    virtual void Disconnect();                           // 虚函数
+    virtual int WritePacket(PacketBase& Packet);         // 虚函数
+    virtual int WritePacket(std::string Packet);         // 虚函数
+    virtual int WritePacket(std::vector<uint8_t> Packet);// 虚函数
 	void HandlePakcet(unsigned char* data, size_t length);
     void RegisterReceiveCallBack(uint32_t id, ReceiveCallback callback);
     void RegisterReceiveCallBack(uint32_t id, PyObject* callback, bool);
@@ -86,7 +86,7 @@ private:
 		if (v < (1 << 14)) return 2;
 		if (v < (1 << 21)) return 3;
 		if (v < (1 << 28)) return 4;
-		return 5;  // int32_t ��� 5 �ֽڣ�������λ��
+		return 5;  // int32_t 最多占 5 字节，包括符号位
 	}
 	void SendPacket();
 	void ThreadHandle();

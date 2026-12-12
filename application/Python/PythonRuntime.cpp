@@ -75,7 +75,7 @@ int PythonRuntime::getGlobal(
 	LOG(LOG_SCRIPTING, "[PythonRuntime] getGlobal - Fetching '", var_name, "' from module '", module_name, "'");
 	PyGILState_STATE oldstate = PyGILState_Ensure();
 
-	// ����ָ��ģ��
+	// 导入指定模块
 	PyObject* module = PyImport_ImportModule(module_name);
 	if (!module || PyErr_Occurred()) {
 		LOG(LOG_ERROR, "[PythonRuntime] getGlobal - Failed to load module '", module_name, "'");
@@ -84,7 +84,7 @@ int PythonRuntime::getGlobal(
 		return -1;
 	}
 
-	// ��ȡģ���еı���
+	// 获取模块中的变量
 	PyObject* attr = PyObject_GetAttrString(module, var_name);
 	Py_DECREF(module);
 
@@ -94,7 +94,7 @@ int PythonRuntime::getGlobal(
 		return -1;
 	}
 
-	// ת�����������
+	// 转换为所需类型
 	int ret = PythonRuntime::convertResult(attr, "O", result);
 	LOG(LOG_SCRIPTING, "[PythonRuntime] getGlobal - Successfully retrieved '", var_name, "'");
 	PyGILState_Release(oldstate);
@@ -106,14 +106,14 @@ int PythonRuntime::getGlobalNoGIL(
 	PyObject** result)
 {
 
-	// ����ָ��ģ��
+	// 导入指定模块
 	PyObject* module = PyImport_ImportModule(module_name);
 	if (!module || PyErr_Occurred()) {
 		fprintf(stderr, "Can't load \"%s\"\n", module_name);
 		return -1;
 	}
 
-	// ��ȡģ���еı���
+	// 获取模块中的变量
 	PyObject* attr = PyObject_GetAttrString(module, var_name);
 	Py_DECREF(module);
 
@@ -121,134 +121,134 @@ int PythonRuntime::getGlobalNoGIL(
 		return -1;
 	}
 
-	// ת�����������
+	// 转换为所需类型
 	int ret = PythonRuntime::convertResultNoGIL(attr, "O", result);
 	return ret;
 }
 std::vector<uint8_t> PythonRuntime::openFile(const std::string& fullname)
 {
 	LOG(LOG_FILE, "[PythonRuntime] openFile - Opening: ", fullname);
-	// ��黺�棺����ϴδ򿪵��ļ��뱾����ͬ��ֱ�ӷ��ػ�����ļ�
+	// 检查缓存；文件名与上次相同时直接返回缓存文件
 	if (!m_last_file.empty() && m_last_filename == fullname) {
 		LOG(LOG_FILE, "[PythonRuntime] openFile - Returning cached file, size: ", m_last_file.size());
 		return m_last_file;
 	}
 
-	// ���������ļ�ϵͳ�в���
+	// 先从主文件系统中查找
 	std::vector<uint8_t> file;
 
-	// ����ļ����Խű�·����ͷ��ȥ��·��ǰ׺
+	// 如果文件名以脚本路径开头，则去除路径前缀
 	const char* relative_path = fullname.c_str();
 	if (fullname.find(m_script_path) == 0) {
 		relative_path = fullname.c_str() + m_script_path.length();
 	}
 
-	// �����ļ�ϵͳ�д��ļ�
+	// 从主文件系统打开文件
 
 	file = m_file_system.Open(relative_path);
 	if (!file.empty()) {
 		LOG(LOG_FILE, "[PythonRuntime] openFile - Found in main file system, size: ", file.size());
-		// ���»���
+		// 更新缓存
 		m_last_filename = fullname;
 		m_last_file = file;
 		return file;
 	}
 
 
-	// ��������ļ�ϵͳ��û�ҵ�����ģ���ļ�ϵͳӳ���в���
+	// 主文件系统未找到时，从模块文件系统映射中查找
 	auto& mod_systems = mod_file_system_map;
 	for (auto& pair : mod_systems) {
 		const std::string& prefix = pair.first;
 		MCPFileSystem file_system = pair.second;
 
-		// ����ļ�����ģ��ǰ׺��ͷ��ȥ��ǰ׺
+		// 如果文件名以模块前缀开头，则去除前缀
 		const char* mod_relative_path = fullname.c_str();
 		if (fullname.find(prefix) == 0) {
 			mod_relative_path = fullname.c_str() + prefix.length();
 		}
 
-		// ��ģ���ļ�ϵͳ�д��ļ�
+		// 从模块文件系统打开文件
 		file = file_system.Open(mod_relative_path);
 		if (!file.empty()) {
-			// ���»���
+			// 更新缓存
 			m_last_filename = fullname;
 			m_last_file = file;
 			return file;
 		}
 	}
 
-	return std::vector<uint8_t>();  // �������ļ�ϵͳ�ж�û�ҵ�
+	return std::vector<uint8_t>();  // 所有文件系统中均未找到
 }
 int PythonRuntime::convertResult(PyObject* py_res, const char* result_format, void* result)
 {
 	PyGILState_STATE oldstate = PyGILState_Ensure();
 
-	// ���Python�����Ƿ���Ч
+	// 检查 Python 对象是否有效
 	if (!py_res || PyErr_Occurred()) {
 		PyGILState_Release(oldstate);
-		return -4;  // Python������Ч������쳣
+		return -4;  // Python 对象无效或存在异常
 	}
 
-	// �������Ҫ�洢�����ֱ���ͷŶ��󲢷���
+	// 无需存储结果时，直接释放对象并返回
 	if (!result) {
 		Py_DECREF(py_res);
 		PyGILState_Release(oldstate);
 		return 0;
 	}
 
-	// ����Python����C++����
+	// 将 Python 对象转换为 C++ 数据
 	int parse_success = PyArg_Parse(py_res, result_format, result);
 
 	if (PyErr_Occurred()) {
-		// ���������г���Python�쳣
+		// 转换过程中出现 Python 异常
 		Py_DECREF(py_res);
 		PyGILState_Release(oldstate);
-		return -5;  // ����ʧ��
+		return -5;  // 转换失败
 	}
 
-	// ����Ƿ���Ҫ�ͷ�Python����
-	// ����ĳЩ��ʽ����"O"�������ǲ���Ҫ�ͷŶ�����Ϊ����������
+	// 检查是否需要释放 Python 对象
+	// 对象引用格式（例如 "O"）将引用交给调用方
 	if (result_format[0] != 'O' || result_format[1] != '\0') {
-		// ���ڷǶ������ø�ʽ����Ҫ�ͷ�Python����
+		// 非对象引用格式需要释放 Python 对象
 		Py_DECREF(py_res);
 	}
 
 
 	PyGILState_Release(oldstate);
-	return 0;  // �ɹ�
+	return 0;  // 成功
 }
 int PythonRuntime::convertResultNoGIL(PyObject* py_res, const char* result_format, void* result)
 {
 
-	// ���Python�����Ƿ���Ч
+	// 检查 Python 对象是否有效
 	if (!py_res || PyErr_Occurred()) {
-		return -4;  // Python������Ч������쳣
+		return -4;  // Python 对象无效或存在异常
 	}
 
-	// �������Ҫ�洢�����ֱ���ͷŶ��󲢷���
+	// 无需存储结果时，直接释放对象并返回
 	if (!result) {
 		Py_DECREF(py_res);
 		return 0;
 	}
 
-	// ����Python����C++����
+	// 将 Python 对象转换为 C++ 数据
 	int parse_success = PyArg_Parse(py_res, result_format, result);
 
 	if (PyErr_Occurred()) {
-		// ���������г���Python�쳣
+		// 转换过程中出现 Python 异常
 		Py_DECREF(py_res);
-		return -5;  // ����ʧ��
+		return -5;  // 转换失败
 	}
 
-	// ����Ƿ���Ҫ�ͷ�Python����
-	// ����ĳЩ��ʽ����"O"�������ǲ���Ҫ�ͷŶ�����Ϊ����������
+	// 检查是否需要释放 Python 对象
+	// 对象引用格式（例如 "O"）将引用交给调用方
 	if (result_format[0] != 'O' || result_format[1] != '\0') {
-		// ���ڷǶ������ø�ʽ����Ҫ�ͷ�Python����
+		// 非对象引用格式需要释放 Python 对象
 		Py_DECREF(py_res);
 	}
 
 
-	return 0;  // �ɹ�
+	return 0;  // 成功
 }
 int PythonRuntime::runMethod(
 	PyObject* object,
@@ -260,7 +260,7 @@ int PythonRuntime::runMethod(
 {
 	PyGILState_STATE oldstate = PyGILState_Ensure();
 
-	// ��ȡ��������
+	// 获取方法对象
 	PyObject* method = PyObject_GetAttrString(object, method_name);
 	if (!method || PyErr_Occurred()) {
 		fprintf(stderr, "Can't get method \"%s\"\n", method_name);
@@ -268,7 +268,7 @@ int PythonRuntime::runMethod(
 		return -1;
 	}
 
-	// ��������
+	// 构建参数
 	va_list args;
 	va_start(args, args_format);
 	PyObject* py_args = Py_VaBuildValue(args_format, args);
@@ -280,10 +280,10 @@ int PythonRuntime::runMethod(
 		return -1;
 	}
 
-	// ���÷���
+	// 调用方法
 	PyObject* py_result = PyObject_CallObject(method, py_args);
 
-	// ���������ͷ�������
+	// 释放参数和方法对象
 	Py_DECREF(py_args);
 	Py_DECREF(method);
 
@@ -292,7 +292,7 @@ int PythonRuntime::runMethod(
 		return -1;
 	}
 
-	// ת�����
+	// 转换结果
 	int ret = PythonRuntime::convertResult(py_result, result_format, result);
 	PyGILState_Release(oldstate);
 	return ret;
@@ -306,14 +306,14 @@ int PythonRuntime::runMethodNoGIL(
 	...)
 {
 
-	// ��ȡ��������
+	// 获取方法对象
 	PyObject* method = PyObject_GetAttrString(object, method_name);
 	if (!method || PyErr_Occurred()) {
 		fprintf(stderr, "Can't get method \"%s\"\n", method_name);
 		return -1;
 	}
 
-	// ��������
+	// 构建参数
 	va_list args;
 	va_start(args, args_format);
 	PyObject* py_args = Py_VaBuildValue(args_format, args);
@@ -324,10 +324,10 @@ int PythonRuntime::runMethodNoGIL(
 		return -1;
 	}
 
-	// ���÷���
+	// 调用方法
 	PyObject* py_result = PyObject_CallObject(method, py_args);
 
-	// ���������ͷ�������
+	// 释放参数和方法对象
 	Py_DECREF(py_args);
 	Py_DECREF(method);
 
@@ -335,7 +335,7 @@ int PythonRuntime::runMethodNoGIL(
 		return -1;
 	}
 
-	// ת�����
+	// 转换结果
 	int ret = PythonRuntime::convertResultNoGIL(py_result, result_format, result);
 	return ret;
 }
@@ -385,21 +385,21 @@ void PythonRuntime::startUp()
 		}
 
 
-		// �����ű�·��
+		// 设置脚本路径
 		std::string script_path = "vanilla.mcp";
 		m_script_path = script_path;
 
-		// ��ȡsys.path�б�
+		// 获取 sys.path 列表
 		PyObject* sys_path = nullptr;
 		PythonRuntime::getGlobal("sys", "path", &sys_path);
 		if (Params::logger)
 			PyRun_SimpleStringFlags("print(sys.path)", nullptr);
 
 		if (sys_path && PyList_Check(sys_path)) {
-			// �������·��
+			// 添加脚本路径
 			PyList_SetSlice(sys_path, 0, PyList_Size(sys_path), nullptr);
 
-			// ���Ӹ���ģ��·��
+			// 添加各个模块路径
 			PythonRuntime::runMethod(sys_path, "append", src, 0, "(s)", (void*)m_script_path.c_str());
 
 			std::string minecraft_path = m_script_path + "minecraft/";
@@ -466,11 +466,11 @@ void PythonRuntime::startUp()
 			PyRun_SimpleStringFlags("print('Python', sys.version_info)", nullptr);
 			PyRun_SimpleStringFlags("print(sys.path)", nullptr);
 		}
-		// �����ű�·��
+		// 设置脚本路径
 		std::string script_path = "./source";
 		m_script_path = script_path;
 
-		// ��ȡsys.path�б�
+		// 获取 sys.path 列表
 		PyObject* sys_path = nullptr;
 		PythonRuntime::getGlobal("sys", "path", &sys_path);
 		if (Params::logger)
@@ -481,7 +481,7 @@ void PythonRuntime::startUp()
 			// stdlib search paths and break every standard-library import.
 			// Just append our framework/plugin paths below.
 
-			// ���Ӹ���ģ��·��
+			// 添加各个模块路径
 			PythonRuntime::runMethod(sys_path, "append", src, 0, "(s)", (void*)m_script_path.c_str());
 
 			// Plugin dir: default ./scripts; VQ overrides it via --PluginDir (random hidden temp dir).

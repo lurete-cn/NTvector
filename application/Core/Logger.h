@@ -14,7 +14,7 @@
 
 #include "StartupParams.h"
 #include "platform/PlatformCompat.h"
-// ��־���궨��
+// 日志级别宏定义
 #define LOG_INFO       (1 << 0)
 #define LOG_WARN       (1 << 1)
 #define LOG_ERROR      (1 << 2)
@@ -48,7 +48,7 @@
 #define LOG_ITEMS      (1 << 30)
 #define LOG_EDITOR     (1 << 31)
 
-// ANSI ��ɫ����
+// ANSI 颜色控制码
 /*
 namespace ConsoleColor {
     const std::string RESET = "\033[0m";
@@ -70,10 +70,10 @@ namespace ConsoleColor {
     const std::string BRIGHT_WHITE = "\033[0m";
 }*/
 namespace ConsoleColor {
-    // ������������
+    // 终端控制序列
     const std::string RESET = "\033[0m";
 
-    // ǰ��ɫ��������ɫ��
+    // 前景色（文字颜色）
     const std::string BLACK = "\033[30m";
     const std::string RED = "\033[31m";
     const std::string GREEN = "\033[32m";
@@ -83,7 +83,7 @@ namespace ConsoleColor {
     const std::string CYAN = "\033[36m";
     const std::string WHITE = "\033[37m";
 
-    // ��ɫ
+    // 亮色
     const std::string BRIGHT_BLACK = "\033[90m";
     const std::string BRIGHT_RED = "\033[91m";
     const std::string BRIGHT_GREEN = "\033[92m";
@@ -93,7 +93,7 @@ namespace ConsoleColor {
     const std::string BRIGHT_CYAN = "\033[96m";
     const std::string BRIGHT_WHITE = "\033[97m";
 
-    // ����ɫ
+    // 背景色
     const std::string BG_BLACK = "\033[40m";
     const std::string BG_RED = "\033[41m";
     const std::string BG_GREEN = "\033[42m";
@@ -103,7 +103,7 @@ namespace ConsoleColor {
     const std::string BG_CYAN = "\033[46m";
     const std::string BG_WHITE = "\033[47m";
 
-    // ��ʽ
+    // 文本样式
     const std::string BOLD = "\033[1m";
     const std::string DIM = "\033[2m";
     const std::string ITALIC = "\033[3m";
@@ -136,13 +136,13 @@ public:
 
             std::ostringstream oss;
 
-            // ��������ɫ
+            // 设置日志级别颜色
             auto it = categoryColors_.find(category);
             if (it != categoryColors_.end()) {
                 oss << it->second;
             }
 
-            // ʹ���̰߳�ȫ�� localtime_r
+            // 使用线程安全的 localtime_r
             std::tm time_info;
 #ifdef _WIN32
             localtime_s(&time_info, &now_time);  // Windows
@@ -150,36 +150,36 @@ public:
             localtime_r(&now_time, &time_info);  // Linux/Unix
 #endif
             /*
-            // ��ȡ��ǰ����ID
+            // 获取当前进程 ID
             DWORD processId = GetCurrentProcessId();
-            std::cout << "����ID (GetCurrentProcessId): " << processId << std::endl;
+            std::cout << "进程ID (GetCurrentProcessId): " << processId << std::endl;
 
-            // ��ȡ��ǰ�߳�ID
+            // 获取当前线程 ID
             DWORD threadId = GetCurrentThreadId();
-            std::cout << "�߳�ID (GetCurrentThreadId): " << threadId << std::endl;
+            std::cout << "线程ID (GetCurrentThreadId): " << threadId << std::endl;
             */
             /*
             
-    // ��ȡ����ID - ʹ��CRT��������ƽ̨������Windows��ʵ�ʵ���WinAPI��
-    int pid = _getpid();  // ��Windows���ڲ�����GetCurrentProcessId()
-    std::cout << "����ID (_getpid): " << pid << std::endl;
+    // 获取进程 ID：CRT 接口在 Windows 上调用 WinAPI
+    int pid = _getpid();  // 在 Windows 上内部调用 GetCurrentProcessId()
+    std::cout << "进程ID (_getpid): " << pid << std::endl;
     
-    // �߳�ID��CRT��û��ֱ�Ӷ�Ӧ����
-    std::this_thread::get_id() ��C++11�ķ�ʽ
+    // CRT 没有直接对应的线程 ID 接口
+    // C++11 可使用 std::this_thread::get_id() 获取线程标识。
             */
 
-            // Ȼ�������������ݣ�����ʱ��������
+            // 输出日志正文、时间戳和来源信息
             oss << std::put_time(&time_info, "[%Y-%m-%d %H:%M:%S:")
                 << std::setfill('0') << std::setw(3) << now_ms.count() << " "
                 << getCategoryName(category) << " " << std::this_thread::get_id() << " " << PLATFORM_GETPID() << "]";
 
-            // ������־����
+            // 记录日志内容
             using expander = int[];
             (void)expander {
                 0, (void(oss << args), 0)...
             };
 
-            // ���������ɫ
+            // 重置终端颜色
             oss << ConsoleColor::RESET;
 
             std::cout << oss.str() << std::endl;
@@ -188,7 +188,7 @@ public:
     void logv(uint32_t category, const char* format, ...);
     void log_(char* logger, uint32_t category = LOG_INFO) {
 
-        // ��������ɫ
+        // 重置终端颜色
         auto it = categoryColors_.find(category);
         if (it != categoryColors_.end()) {
             std::cout << it->second;
@@ -198,7 +198,7 @@ public:
     }
     void log_(std::string logger, uint32_t category = LOG_INFO) {
 
-        // ��������ɫ
+        // 重置终端颜色
         auto it = categoryColors_.find(category);
         if (it != categoryColors_.end()) {
             std::cout << it->second;
@@ -219,6 +219,6 @@ private:
     std::unordered_map<uint32_t, std::string> categoryNames_;
 };
 
-// ��ݺ궨��
+// 便捷宏定义
 #define LOG(category, ...) Logger::getInstance().log(category, __VA_ARGS__)
 

@@ -8,44 +8,44 @@
 #include <string.h>
 
 
-// 2. ����ʵ����raknet.get_raknet()
+// 2. 创建客户端实例
 static PyObject*
 raknet_get_client(PyObject* self, PyObject* args)
 {
-    // ����C�ṹ���ڴ�
+    // 分配 C++ 对象
     ClientInstance* inst = new ClientInstance();
     if (!inst) {
         PyErr_SetString(PyExc_MemoryError, "Failed to allocate RakNet instance");
         return NULL;
     }
 
-    // ��Cָ���װ��PyCObject���أ�Python����������װ����
+    // 将 C++ 指针封装为 Python capsule 返回
     return PyCapsule_New(inst, "client", NULL);
 }
 /*
-// 3. ��ȡ���ԣ�raknet.get(self) �� ������get_port_ipΪ��
+// 3. 获取属性，以 get_port_ip 为例
 static PyObject*
 raknet_get_port_ip(PyObject* self, PyObject* args)
 {
-    // ����Python�㴫���PyCObject����RakNetʵ����װ����
+    // 解析 Python 传入的客户端包装对象
     PyObject* py_inst;
     if (!PyArg_ParseTuple(args, "O", &py_inst)) {
         return NULL;
     }
 
-    // ��PyCObject����ȡC��ָ��
+    // 从 Python capsule 中获取 C++ 指针
     RakNetInstance* inst = (RakNetInstance*)PyCapsule_GetPointer(py_inst, "client");
     if (!inst) {
         PyErr_SetString(PyExc_ValueError, "Invalid RakNet instance");
         return NULL;
     }
 
-    // ��������Ԫ�飨�˿ڡ�IP��
+    // 返回端口和 IP 组成的元组
     return Py_BuildValue("is", inst->port, inst->server_ip);
 }
 */
 /*
-// 4. �������ԣ�raknet.set**(self, **) �� ������set_port_ipΪ��
+// 4. 设置属性，以 set_port_ip 为例
 static PyObject*
 raknet_set_port_ip(PyObject* self, PyObject* args)
 {
@@ -53,28 +53,28 @@ raknet_set_port_ip(PyObject* self, PyObject* args)
     int port;
     char* server_ip;
 
-    // ����������ʵ�����˿ڡ�IP
+    // 解析实例、端口和 IP 参数
     if (!PyArg_ParseTuple(args, "Ois", &py_inst, &port, &server_ip)) {
         return NULL;
     }
 
-    // ��ȡC��ָ��
+    // 获取 C++ 指针
     RakNetInstance* inst = (RakNetInstance*)PyCapsule_GetPointer(py_inst, "client");
     if (!inst) {
         PyErr_SetString(PyExc_ValueError, "Invalid RakNet instance");
         return NULL;
     }
 
-    // �������ԣ�ע���ַ����ڴ������
+    // 更新属性，注意字符串内存管理
     inst->port = port;
-    free(inst->server_ip);          // �ͷž�IP
-    inst->server_ip = strdup(server_ip);  // ������IP
+    free(inst->server_ip);          // 释放旧 IP
+    inst->server_ip = strdup(server_ip);  // 复制新 IP
 
     Py_RETURN_NONE;
 }
 */
 /*
-// 5. ����ʵ����raknet.delete(self)
+// 5. 销毁实例
 static PyObject*
 raknet_delete(PyObject* self, PyObject* args)
 {
@@ -83,19 +83,19 @@ raknet_delete(PyObject* self, PyObject* args)
         return NULL;
     }
 
-    // ��ȡC��ָ��
+    // 获取 C++ 指针
     RakNetInstance* inst = (RakNetInstance*)PyCapsule_GetPointer(py_inst, "client");
     if (!inst) {
         PyErr_SetString(PyExc_ValueError, "Invalid RakNet instance");
         return NULL;
     }
 
-    // �ͷ�C�ṹ���ڲ���Դ
+    // 释放 C++ 对象内部资源
     free(inst->server_ip);
-    // �ͷŽṹ�屾��
+    // 释放结构体本身
     free(inst);
 
-    // ���PyCObject��ָ�루�����ظ��ͷţ�
+    // 清空 capsule 指针，避免重复释放
     PyCapsule_SetPointer(py_inst, NULL);
 
     Py_RETURN_NONE;
@@ -107,12 +107,12 @@ disconnect(PyObject* self, PyObject* args)
 {
     PyObject* py_inst;
 
-    // ����������ʵ�����˿ڡ�IP
+    // 解析客户端实例
     if (!PyArg_ParseTuple(args, "O", &py_inst)) {
         return NULL;
     }
 
-    // ��ȡC��ָ��
+    // 获取 C++ 指针
     ClientInstance* inst = (ClientInstance*)PyCapsule_GetPointer(py_inst, "client");
     if (!inst) {
         PyErr_SetString(PyExc_ValueError, "Invalid RakNet instance");
@@ -157,7 +157,7 @@ startUp(PyObject* self, PyObject* args)
         return NULL;
     }
 
-    // �� ������:�� Login �� startUp
+    // 先登录，再使用登录会话启动客户端
     LoginSession session = LoginAuth::Login(Pair, ConfigLoader::SkinData);
     if (!session.valid()) {
         SetApiError(ApiClientError, "Login failed");
@@ -175,7 +175,7 @@ client_delete(PyObject* self, PyObject* args)
         return NULL;
     }
 
-    // ��ȡC��ָ��
+    // 获取 C++ 指针
     ClientInstance* inst = (ClientInstance*)PyCapsule_GetPointer(py_inst, "client");
     if (!inst) {
         PyErr_SetString(PyExc_ValueError, "Invalid RakNet instance");
@@ -184,19 +184,19 @@ client_delete(PyObject* self, PyObject* args)
     inst->disconnect();
     free(inst);
 
-    // ���PyCObject��ָ�루�����ظ��ͷţ�
+    // 清空 capsule 指针，避免重复释放
     PyCapsule_SetPointer(py_inst, NULL);
 
     Py_RETURN_NONE;
 }
 
-// 6. �����б���ӳ��Python��������C����
+// 6. 将 Python 方法名映射到 C++ 函数
 static PyMethodDef RakNetMethods[] = {
     {"get_client",  raknet_get_client, METH_NOARGS, "Create a new Client instance"},
     {"startUp", startUp, METH_VARARGS, ""},
     {"disconnect", disconnect, METH_VARARGS, ""},
     {"delete",      client_delete,      METH_VARARGS, "Destroy Client instance"},
-    {NULL, NULL, 0, NULL}  // �������
+    {NULL, NULL, 0, NULL}  // 方法表结束标记
 };
 
 // Module init (Python 3) - this whole file is dead code (never registered),

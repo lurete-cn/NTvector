@@ -6,10 +6,10 @@
 class MCPHash
 {
 public:
-    // �޸Ĳ������ͣ�ȷ��64λ������
+    // 使用固定宽度参数，确保在 64 位环境中兼容
     static uint32_t StringID(const char* a1, int32_t a2)
     {
-        // ʹ�ñ�׼�̶��������ͣ��������������
+        // 使用标准固定宽度类型，避免平台差异
         uint32_t eax = 0;
         uint32_t ebx = 0;
         uint32_t ecx = 0;
@@ -25,14 +25,14 @@ public:
         uint32_t ebp_8 = 0;
         uint32_t ebp_4 = 0;
 
-        // ��ָ��ͳ��ȼ�飬���ӱ߽籣��
+        // 检查空指针和长度，保护读取边界
         if (a1 == nullptr || a2 <= 0)
             return 0;
 
-        // ��ʼ��
+        // 初始化
         ebp_14 = ebx;
         ebp_18 = esi;
-        // 64λָ�밲ȫת����ֻȡ��32λ������ԭ�߼�������ضϾ���
+        // 保留指针低 32 位以兼容原算法，显式转换避免截断警告
         ecx = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(a1) & 0xFFFFFFFF);
         esi = static_cast<uint32_t>(a2);
         eax = 0xF4FA8928;
@@ -47,22 +47,22 @@ public:
         {
             while (true)
             {
-                // ��ȫ��ȡ�ֽڣ�����Խ��
+                // 安全读取字节，避免越界
                 eax = static_cast<uint8_t>(*(reinterpret_cast<const uint8_t*>(a1) + (ecx - static_cast<uint32_t>(reinterpret_cast<uintptr_t>(a1) & 0xFFFFFFFF))));
                 ecx++;
                 ebp_c = eax;
                 esi--;
                 if (esi == 0) goto LABEL_21;
 
-                // �޸��ֽڶ�ȡ����λ�߼�
+                // 读取字节并组合到对应位
                 uint8_t temp_byte = static_cast<uint8_t>(*(reinterpret_cast<const uint8_t*>(a1) + (ecx - static_cast<uint32_t>(reinterpret_cast<uintptr_t>(a1) & 0xFFFFFFFF))));
                 edx = static_cast<uint32_t>(temp_byte);
                 eax = ecx + 1;
-                edx = edx & 0xFF; // ȷ��ֻ������8λ
+                edx = edx & 0xFF; // 仅保留低 8 位
                 if (esi != 0) ecx = eax;
                 edx <<= 8;
-                edx |= (ebp_c & 0xFF); // ֻ����ebp_c�ĵ�8λ
-                esi = esi - 1; // �滻0xFFFFFFFF�ӷ������������չ
+                edx |= (ebp_c & 0xFF); // 仅保留 ebp_c 的低 8 位
+                esi = esi - 1; // 使用减法避免无符号扩展
 
                 if (esi != 0)
                 {
@@ -82,13 +82,13 @@ public:
 
                 eax = static_cast<uint32_t>(((uint8_t*)&ebp_4)[3]);
                 eax <<= 16;
-                eax |= (edx & 0xFFFF); // ֻ����edx��16λ
+                eax |= (edx & 0xFFFF); // 仅保留 edx 的低 16 位
                 edx = esi - 1;
                 ebp_c = eax;
 
                 if (esi == 0)
                 {
-                    esi = static_cast<uint16_t>(eax); // ֻ������16λ
+                    esi = static_cast<uint16_t>(eax); // 仅保留低 16 位
                     goto LABEL_19;
                 }
 
@@ -108,17 +108,17 @@ public:
                 eax = edx;
                 esi <<= 24;
                 edx--;
-                esi |= (ebp_c & 0xFFFFFF); // ֻ������24λ
+                esi |= (ebp_c & 0xFFFFFF); // 仅保留低 24 位
                 a2 = static_cast<int32_t>(edx);
 
                 if (eax == 0) goto LABEL_19;
 
-                // ��ϣ���ļ����߼��޸�
+                // 混合哈希值
                 eax = ebp_10;
                 edi ^= esi;
                 edx = eax;
                 ebp_c = edi;
-                eax = (eax << 1) | (eax >> 31); // ��ȫ������+��λ
+                eax = (eax << 1) | (eax >> 31); // 循环左移一位
                 ebx ^= esi;
                 edi = eax;
                 ebp_10 = eax;
@@ -129,42 +129,42 @@ public:
                 eax &= 0xBFEF7FDF;
                 eax |= 0x2040801;
 
-                // 64λ�˷���ȫ����
+                // 使用 64 位乘法保存完整乘积
                 uint64_t result = static_cast<uint64_t>(eax) * static_cast<uint64_t>(ebx);
                 eax = static_cast<uint32_t>(result & 0xFFFFFFFF);
                 edx = static_cast<uint32_t>(result >> 32);
 
-                // �޸���Ԫ��������ȼ�����
+                // 通过括号明确条件表达式的优先级
                 ebx = (edx != 0) ? 1 : 0;
                 esi = 0;
                 ebx += eax;
-                esi += ((ebx < eax) ? 1 : 0); // �޸����ȼ�����������
+                esi += ((ebx < eax) ? 1 : 0); // 比较并累加进位
 
                 eax = ebp_8;
                 ebx += edx;
-                esi += ((ebx < edx) ? 1 : 0); // �޸����ȼ�
+                esi += ((ebx < edx) ? 1 : 0); // 比较并累加进位
                 eax += edi;
                 eax &= 0x7D7EBBDE;
                 esi += ebx;
                 eax |= 0x804021;
                 ebp_8 = esi;
 
-                // 64λ�˷���ȫ����
+                // 使用 64 位乘法保存完整乘积
                 result = static_cast<uint64_t>(eax) * static_cast<uint64_t>(ebp_c);
                 eax = static_cast<uint32_t>(result & 0xFFFFFFFF);
                 edx = static_cast<uint32_t>(result >> 32);
 
                 ebx = ebp_8;
                 edi = 0;
-                edi = shld(edi, edx, 1); // ʹ���޸����shld
+                edi = shld(edi, edx, 1); // 使用辅助函数执行 SHLD
 
                 esi = eax;
                 eax = 0;
                 edx += edx;
                 edi += edx;
-                eax += ((edi < edx) ? 1 : 0); // �޸����ȼ�
+                eax += ((edi < edx) ? 1 : 0); // 比较并累加进位
                 edi += esi;
-                eax += ((edi < esi) ? 1 : 0); // �޸����ȼ�
+                eax += ((edi < esi) ? 1 : 0); // 比较并累加进位
                 esi = static_cast<uint32_t>(a2);
 
                 edi = edi + (eax * 2);
@@ -174,13 +174,13 @@ public:
             }
 
         LABEL_21:
-            esi = static_cast<uint8_t>(eax); // ֻ������8λ
+            esi = static_cast<uint8_t>(eax); // 仅保留低 8 位
         LABEL_19:
             eax = ebp_10;
             ebx ^= esi;
             ecx = eax;
             ebp_8 = ebx;
-            eax = (eax << 1) | (eax >> 31); // ��ȫ����
+            eax = (eax << 1) | (eax >> 31); // 循环左移一位
             ecx >>= 31;
             eax |= ecx;
             edi ^= esi;
@@ -191,41 +191,41 @@ public:
             eax &= 0xBFEF7FDF;
             eax |= 0x2040801;
 
-            // 64λ�˷���ȫ����
+            // 使用 64 位乘法保存完整乘积
             result = static_cast<uint64_t>(eax) * static_cast<uint64_t>(ebx);
             eax = static_cast<uint32_t>(result & 0xFFFFFFFF);
             edx = static_cast<uint32_t>(result >> 32);
 
-            // �޸��߼���������ȼ�����
+            // 通过括号明确条件表达式的优先级
             ebx = 0;
             temp_ecx = (edx != 0) ? 1 : 0;
             temp_ecx = 0;
             temp_ecx += eax;
-            temp_ecx += ((ebx < eax) ? 1 : 0); // �޸����ȼ�
+            temp_ecx += ((ebx < eax) ? 1 : 0); // 比较并累加进位
             eax = ebp_8;
             ebx += edx;
-            temp_ecx += ((ebx < edx) ? 1 : 0); // �޸����ȼ�
+            temp_ecx += ((ebx < edx) ? 1 : 0); // 比较并累加进位
             eax += esi;
             eax &= 0x7D7EBBDE;
             temp_ecx += ebx;
             eax |= 0x804021;
             ebp_8 = temp_ecx;
 
-            // 64λ�˷���ȫ����
+            // 使用 64 位乘法保存完整乘积
             result = static_cast<uint64_t>(eax) * static_cast<uint64_t>(edi);
             eax = static_cast<uint32_t>(result & 0xFFFFFFFF);
             edx = static_cast<uint32_t>(result >> 32);
 
             ebx = ebp_8;
             esi = 0;
-            esi = shld(esi, edx, 1); // ʹ���޸����shld
+            esi = shld(esi, edx, 1); // 使用辅助函数执行 SHLD
             ecx = eax;
             eax = 0;
             edx += edx;
             esi += edx;
-            eax += ((esi < edx) ? 1 : 0); // �޸����ȼ�
+            eax += ((esi < edx) ? 1 : 0); // 比较并累加进位
             esi += ecx;
-            eax += ((esi < ecx) ? 1 : 0); // �޸����ȼ�
+            eax += ((esi < ecx) ? 1 : 0); // 比较并累加进位
             eax = esi + (eax * 2);
             ebp_c = eax;
 
@@ -233,10 +233,10 @@ public:
             eax = ebp_10;
         }
 
-        // ���չ�ϣ����
+        // 最终哈希混合
         edi = eax;
         ebx ^= 0x9BE74448;
-        eax = (eax << 1) | (eax >> 31); // ��ȫ����
+        eax = (eax << 1) | (eax >> 31); // 循环左移一位
         edi >>= 31;
         edi |= eax;
         ebp_8 = ebx;
@@ -250,39 +250,39 @@ public:
         eax &= 0xBFEF7FDF;
         eax |= 0x2040801;
 
-        // 64λ�˷���ȫ����
+        // 使用 64 位乘法保存完整乘积
         result = static_cast<uint64_t>(eax) * static_cast<uint64_t>(ebx);
         eax = static_cast<uint32_t>(result & 0xFFFFFFFF);
         edx = static_cast<uint32_t>(result >> 32);
 
-        // �޸���Ԫ��������ȼ�
+        // 通过括号明确条件表达式的优先级
         ecx_final = (edx != 0) ? 1 : 0;
         ebx = 0;
         ecx_final += eax;
-        ebx += ((ecx_final < eax) ? 1 : 0); // �޸����ȼ�
+        ebx += ((ecx_final < eax) ? 1 : 0); // 比较并累加进位
         eax = ebp_8;
         ecx_final += edx;
-        ebx += ((ecx_final < edx) ? 1 : 0); // �޸����ȼ�
+        ebx += ((ecx_final < edx) ? 1 : 0); // 比较并累加进位
         eax += esi;
         eax &= 0x7D7EBBDE;
         esi = 0;
         eax |= 0x804021;
         ebx += ecx_final;
 
-        // 64λ�˷���ȫ����
+        // 使用 64 位乘法保存完整乘积
         result = static_cast<uint64_t>(eax) * static_cast<uint64_t>(ebp_c);
         eax = static_cast<uint32_t>(result & 0xFFFFFFFF);
         edx = static_cast<uint32_t>(result >> 32);
 
-        esi = shld(esi, edx, 1); // ʹ���޸����shld
+        esi = shld(esi, edx, 1); // 使用辅助函数执行 SHLD
         ecx_final = eax;
         eax = 0;
         edx += edx;
         esi += edx;
-        eax += ((esi < edx) ? 1 : 0); // �޸����ȼ�
+        eax += ((esi < edx) ? 1 : 0); // 比较并累加进位
         esi += ecx_final;
-        eax += ((esi < ecx_final) ? 1 : 0); // �޸����ȼ�
-        edi = (edi << 1) | (edi >> 31); // �޸�ѭ����λ
+        eax += ((esi < ecx_final) ? 1 : 0); // 比较并累加进位
+        edi = (edi << 1) | (edi >> 31); // 循环左移一位
         edi ^= 0x267B0B11;
         ebx ^= 0x66F42C48;
         ecx_final = 0;
@@ -293,38 +293,38 @@ public:
         eax &= 0xBFEF7FDF;
         eax |= 0x2040801;
 
-        // 64λ�˷���ȫ����
+        // 使用 64 位乘法保存完整乘积
         result = static_cast<uint64_t>(eax) * static_cast<uint64_t>(ebx);
         eax = static_cast<uint32_t>(result & 0xFFFFFFFF);
         edx = static_cast<uint32_t>(result >> 32);
 
-        // �޸���Ԫ��������ȼ�
+        // 通过括号明确条件表达式的优先级
         ecx_final = (edx != 0) ? 1 : 0;
         edi = 0;
         ecx_final += eax;
-        edi += ((ecx_final < eax) ? 1 : 0); // �޸����ȼ�
+        edi += ((ecx_final < eax) ? 1 : 0); // 比较并累加进位
         eax = ebp_10;
         ecx_final += edx;
-        edi += ((ecx_final < edx) ? 1 : 0); // �޸����ȼ�
+        edi += ((ecx_final < edx) ? 1 : 0); // 比较并累加进位
         eax += ebx;
         eax &= 0x7D7EBBDE;
         edi += ecx_final;
         eax |= 0x804021;
 
-        // 64λ�˷���ȫ����
+        // 使用 64 位乘法保存完整乘积
         result = static_cast<uint64_t>(eax) * static_cast<uint64_t>(esi);
         eax = static_cast<uint32_t>(result & 0xFFFFFFFF);
         edx = static_cast<uint32_t>(result >> 32);
 
         esi = 0;
-        esi = shld(esi, edx, 1); // ʹ���޸����shld
+        esi = shld(esi, edx, 1); // 使用辅助函数执行 SHLD
         ecx_final = eax;
         eax = 0;
         edx += edx;
         esi += edx;
-        eax += ((esi < edx) ? 1 : 0); // �޸����ȼ�
+        eax += ((esi < edx) ? 1 : 0); // 比较并累加进位
         esi += ecx_final;
-        eax += ((esi < ecx_final) ? 1 : 0); // �޸����ȼ�
+        eax += ((esi < ecx_final) ? 1 : 0); // 比较并累加进位
         eax = esi + (eax * 2);
         eax ^= edi;
 
@@ -332,16 +332,16 @@ public:
     }
 
 private:
-    // �޸�SHLDָ��ʵ�֣������߽����
+    // 模拟 SHLD 指令并处理移位边界
     static uint32_t shld(uint32_t dest, uint32_t src, int count)
     {
-        // ȷ����λ�����ںϷ���Χ��
-        count = count & 0x1F; // 32λ��λ����
+        // 将移位次数限制在合法范围
+        count = count & 0x1F; // 32 位移位掩码
         if (count == 0)
             return dest;
         if (count >= 32)
             return src;
-        // ��ȷ��SHLDʵ�֣���src�ĸ�λ�Ƶ�dest�ĵ�λ
+        // 将 src 的高位移入 dest 的低位
         return (dest << count) | (src >> (32 - count));
     }
 };

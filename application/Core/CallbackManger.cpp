@@ -102,7 +102,7 @@ void CallbackManager::onPlayStatus(ConnectInstance* m_session, std::vector<uint8
     // 7=FailedServerFullSubClient
     if (ps.Status != 0 && ps.Status != 3) {
         LOG(LOG_ERROR, "[Callback] PlayStatus indicates failure (", ps.Status, "), server will disconnect");
-        // 渚濈劧瑙﹀彂浜嬩欢锛岃Python灞傚彲浠ユ劅鐭?
+        // 仍然触发事件，让 Python 层感知状态变化。
         PythonEventEngine engine;
         engine.trigger("on_play_status", ps.Status);
         return;
@@ -411,7 +411,7 @@ void CallbackManager::runLoopAuthInput(ClientInstance* ctx)
     a.MoveVector.y = 0;
     a.headYaw = player.headYaw;
     a.inputData = player.inputData;
-    // 锟节讹拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷珊锟揭伙拷锟斤拷锟缴撅拷锟侥匡拷锟皆拷兀锟斤拷锟斤拷锟斤拷锟斤拷锟叫э拷锟?
+    // 传送确认标志只发送一次，复制输入状态后立即清除，避免后续重复发送。
     ctx->getLocalPlayer()->RemoveInput(HANDLED_TELEPORT);
     //a.inputData.push_back((PlayerAuthInputData)0x18);
     //a.inputData.push_back((PlayerAuthInputData)0x31);

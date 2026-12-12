@@ -45,19 +45,19 @@ void BinaryWriter::WriteVarint(std::vector<unsigned char> &data)
 void BinaryWriter::Write(const void* data, size_t size) {
     if (size == 0) return;
 
-    // ����Ƿ���Ҫ����
+    // 检查是否需要扩容
     if (m_size + size > m_capacity) {
         grow(m_size + size);
     }
 
-    // �������ݵ�������
+    // 复制数据到缓冲区
     memcpy(m_buffer + m_size, data, size);
     m_size += size;
 }
 
-// �ṹ��д�뺯��
+// 结构体写入函数
 void BinaryWriter::WriteVec3(const Vec3& data) {
-    Write(&data, sizeof(Vec3));  // ֱ��д�������ṹ��
+    Write(&data, sizeof(Vec3));  // 直接写入整个结构体
 }
 
 void BinaryWriter::WriteVec2(const Vec2& data) {
@@ -146,7 +146,7 @@ void BinaryWriter::WriteUInt16_Big(unsigned short data) {
     Write(&data_, 2);
 }
 size_t BinaryWriter::int_to_varint(int64_t value, uint8_t* out) {
-    // ʹ��zigzag���봦���з�������
+    // 使用 ZigZag 编码处理有符号整数
     uint64_t zigzag = (value << 1) ^ (value >> 63);
     size_t len = 0;
 
@@ -155,7 +155,7 @@ size_t BinaryWriter::int_to_varint(int64_t value, uint8_t* out) {
         zigzag >>= 7;
 
         if (zigzag != 0) {
-            byte |= 0x80;  // �������λ��ʾ���к����ֽ�
+            byte |= 0x80;  // 设置最高位，表示还有后续字节
         }
 
         out[len++] = byte;
@@ -185,7 +185,7 @@ size_t BinaryWriter::calculateVarintSizeFast(int32_t value) {
     if (v < (1 << 14)) return 2;
     if (v < (1 << 21)) return 3;
     if (v < (1 << 28)) return 4;
-    return 5;  // int32_t ��� 5 �ֽڣ�������λ��
+    return 5;  // int32_t 最多占 5 字节，包括符号位
 }
 size_t BinaryWriter::varint_to_int(const uint8_t* data, int64_t* value) {
     *value = 0;   // 解码失败（返回 0）时调用方拿到的是 0，而不是未初始化的值
@@ -195,7 +195,7 @@ size_t BinaryWriter::varint_to_int(const uint8_t* data, int64_t* value) {
 
     while (true) {
         if (shift >= 64 || len >= 10) {
-            return 0; // ������������
+            return 0; // 数据不足，返回失败
         }
 
         uint8_t byte = data[len++];
@@ -218,7 +218,7 @@ size_t BinaryWriter::varint_to_uint(const uint8_t* data, uint64_t* value) {
 
     while (true) {
         if (shift >= 64 || len >= 10) {
-            return 0; // ������������
+            return 0; // 数据不足，返回失败
         }
 
         uint8_t byte = data[len++];
@@ -285,16 +285,16 @@ void BinaryWriter::shrinkToFit() {
 }
 
 void BinaryWriter::grow(size_t minCapacity) {
-    // �����µ�������ͨ���ǵ�ǰ������1.5����2��
+    // 计算扩容后的容量
     size_t newCapacity = m_capacity * 2;
     if (newCapacity < minCapacity) {
         newCapacity = minCapacity;
     }
 
-    // �������ڴ�
+    // 分配新的内存
     uint8_t* newBuffer = new uint8_t[newCapacity];
 
-    // ����������
+    // 复制原有数据
     if (m_buffer != nullptr) {
         memcpy(newBuffer, m_buffer, m_size);
         delete[] m_buffer;
@@ -310,18 +310,18 @@ void BinaryWriter::WriteFloat(float data) {
 void BinaryWriter::WriteDouble(double data) {
     Write(&data, sizeof(double));
 }
-// д���ַ�������
+// 写入字符串数组
 void BinaryWriter::WriteStringVector(const std::vector<std::string>& strings) {
-    // ��д��������Varint32��
+    // 先写入数组长度（Varint32）
     WriteVarInt32(static_cast<int32_t>(strings.size()));
 
-    // д��ÿ���ַ���
+    // 写入每个字符串
     for (const auto& str : strings) {
         WriteStringUTF(str);
     }
 }
 
-// ��������ʵ��
+// 辅助函数实现
 void BinaryWriter::WriteVarInt32(int32_t value) {
     WriteVarInt(static_cast<int64_t>(value));
 }

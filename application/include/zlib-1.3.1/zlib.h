@@ -85,12 +85,12 @@ struct internal_state;
 
 typedef struct z_stream_s {
     z_const Bytef *next_in;     /* next input byte */
-    uInt     avail_in;  /* next_in ´¦¿ÉÓÃµÄ×Ö½ÚÊı */ /* number of bytes available at next_in */
-    uLong    total_in;  /* µ½Ä¿Ç°ÎªÖ¹¶ÁÈ¡µÄÊäÈë×Ö½Ú×ÜÊı */ /* total number of input bytes read so far */
+    uInt     avail_in;  /* next_in å¤„å¯ç”¨çš„å­—èŠ‚æ•° */ /* number of bytes available at next_in */
+    uLong    total_in;  /* åˆ°ç›®å‰ä¸ºæ­¢è¯»å–çš„è¾“å…¥å­—èŠ‚æ€»æ•° */ /* total number of input bytes read so far */
 
-    Bytef    *next_out; /* ÏÂÒ»¸öÊä³ö×Ö½Ú½«×ªµ½´Ë´¦ */ /* next output byte will go here */
-    uInt     avail_out; /* next_out ´¦µÄÊ£Óà¿ÉÓÃ¿Õ¼ä */ /* remaining free space at next_out */
-    uLong    total_out; /* µ½Ä¿Ç°ÎªÖ¹Êä³öµÄ×Ü×Ö½ÚÊı */ /* total number of bytes output so far */
+    Bytef    *next_out; /* ä¸‹ä¸€ä¸ªè¾“å‡ºå­—èŠ‚å°†è½¬åˆ°æ­¤å¤„ */ /* next output byte will go here */
+    uInt     avail_out; /* next_out å¤„çš„å‰©ä½™å¯ç”¨ç©ºé—´ */ /* remaining free space at next_out */
+    uLong    total_out; /* åˆ°ç›®å‰ä¸ºæ­¢è¾“å‡ºçš„æ€»å­—èŠ‚æ•° */ /* total number of bytes output so far */
 
     z_const char *msg;  /* last error message, NULL if no error */
     struct internal_state FAR *state; /* not visible by applications */

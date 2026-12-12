@@ -11,10 +11,10 @@ public:
 
         for (char c : input) {
             if (c == '\\') {
-                result += "\\\\";  // ������б�ܾ���������
+                result += "\\\\";  // 转义反斜杠
             }
             else {
-                result += c;       // �����ַ�ֱ������
+                result += c;       // 其他字符直接追加
             }
         }
 
@@ -29,7 +29,7 @@ public:
     }
 
     static std::string ToFileName(std::string path) {
-        // һ�д�����ȡ
+        // 逐行读取
         std::string name = path.substr(path.find_last_of("/\\") + 1);
         name = name.substr(0, name.find_last_of('.'));
 

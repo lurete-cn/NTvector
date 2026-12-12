@@ -33,6 +33,9 @@ Python 3.12 dev install path (for linking): `C:/Users/admin/AppData/Local/Progra
 
 ## Build (Windows)
 
+Source files and documentation use UTF-8. MSVC builds enable `/utf-8`.
+Run `python tools/convert_encoding.py --check` to check project text files.
+
 ```bash
 cmake -B build -G "Visual Studio 18 2026" -A x64
 cmake --build build --config Release

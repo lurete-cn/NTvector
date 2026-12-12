@@ -22,16 +22,16 @@ public:
     NtUniSdkBase();
     virtual ~NtUniSdkBase();
 
-    // ��ʼ������¼������ֱ���û���ɵ�¼��رմ���
-    // gameId: ��ϷID���� "x19"��
-    // logKey: ��־��Կ
-    // version: SDK Э��汾��Ĭ�� "3.1.4"��
+    // 初始化并显示登录窗口，直到用户完成登录或关闭窗口
+    // gameId：游戏 ID，例如 "x19"
+    // logKey：日志密钥
+    // version：SDK 协议版本，默认 "3.1.4"
     bool doLogin();
 
-    // �ǳ�
+    // 登出
     void doLogout();
 
-    // ��ȡ��¼��Ϣ����¼�ɹ�����Ч��
+    // 获取登录信息（登录成功后有效）
     const char* getSauth()      const;
     const char* getAccessToken() const;
     const char* getUid()         const;
@@ -40,14 +40,14 @@ public:
     const char* getLoginJson()   const;
     const char* getStr(const char* key) const;
 
-    // ��չ��������
+    // 扩展功能调用
     void extendFunc(const char* json);
 
-    // �Ƿ��ѵ�¼
+    // 是否已登录
     bool isLoggedIn() const { return m_loggedIn; }
 
 protected:
-    // ====== ������д��Щ�ص� ======
+    // 子类可重写的回调
     virtual void onInitFinish(int code) {}
     virtual void onLogin(int code) {}
     virtual void onLogout(int code) {}
@@ -57,7 +57,7 @@ protected:
     virtual void onCompactViewClosed(int code) {}
 
 private:
-    // vtable ����ǩ��
+    // 虚函数表签名
     using fn_NTLogHook = void(__fastcall*)(void*, void(__cdecl*)(const char*));
     using fn_setDelegate = void(__fastcall*)(void*, void*);
     using fn_getChannel = const char* (__fastcall*)(void*);
@@ -71,7 +71,7 @@ private:
     using fn_ntRunLoop = void(__fastcall*)(void*, float);
     using fn_ntCleanup = void(__fastcall*)(void*);
 
-    // SDK �ڲ����÷�װ
+    // SDK 内部调用封装
     struct Sdk {
         void* inst = nullptr;
         void** vt = nullptr;
@@ -98,16 +98,16 @@ private:
     std::atomic<bool> m_Logout{ false };
     std::atomic<int>  m_loginCode{ -1 };
 
-    // delegate �����32 ���Խ�磩
+    // delegate 虚函数表（32 项，避免越界）
     void* m_delVtbl[32];
     struct FakeDelegate { void** vtbl; };
     FakeDelegate m_delegate;
 
-    // ȫ����־���ӻص���ֻ���Ǿ�̬�ģ�SDK �ӿ����ƣ�
+    // 全局日志钩子回调；SDK 接口要求使用静态函数
     static NtUniSdkBase* s_instance;
     static void __cdecl s_logHook(const char* msg);
 
-    // delegate �ص�·�ɣ���̬ �� ʵ���麯����
+    // delegate 回调路由：从静态函数转发到实例虚函数
     static void __fastcall s_del_onInitFinish(void* self, int code);
     static void __fastcall s_del_onLoginFinish(void* self, int code);
     static void __fastcall s_del_onLogoutFinish(void* self, int code);

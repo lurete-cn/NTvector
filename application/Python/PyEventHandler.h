@@ -89,7 +89,7 @@ public:
             
             PyObject* result = PyObject_CallObject(handle, args);
             if (result == NULL) {
-                PyErr_Print(); // ��ӡPython�쳣
+                PyErr_Print(); // 打印 Python 异常
             }
             else {
                 Py_DECREF(result);

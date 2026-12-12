@@ -6,12 +6,12 @@ PyObject* log(PyObject* self, PyObject* args) {
     int number;
     char* text;
 
-    // �������� - Python 2.7���ַ���������ͬ
+    // 解析日志参数
     if (!PyArg_ParseTuple(args, "is", &number, &text)) {
         return NULL;
     }
 
-    // ʹ�ò���
+    // 使用参数记录日志
 
     // Py3: 's' gives UTF-8; convert to GBK so the logger/console shows Chinese correctly.
     Logger::getInstance().log(number, std::string("[Python]") + Utf8ToGbk(text));
@@ -20,7 +20,7 @@ PyObject* log(PyObject* self, PyObject* args) {
 
 static PyMethodDef EngineMethods[] = {
     {"log", log, METH_VARARGS, "output log info"},
-    {NULL, NULL, 0, NULL} // �������
+    {NULL, NULL, 0, NULL} // 方法表结束标记
 };
 
 // Module init (Python 3)

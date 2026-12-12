@@ -66,5 +66,5 @@ not legally required to do so:
 2.  Mention on your webpage and/or in your product that you are using SLikeNet.
     For instance:
     "This product includes the Open Source/Free Software network library
-     SLikeNetô - Copyright (c) 2016-2017 SLikeSoftô UG (haftungbesch‰nkt) -
+     SLikeNet‚Ñ¢ - Copyright (c) 2016-2017 SLikeSoft‚Ñ¢ UG (haftungbesch√§nkt) -
      https://www.slikenet.com/"

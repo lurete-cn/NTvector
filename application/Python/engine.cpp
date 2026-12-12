@@ -3,7 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "engine.h"  // 锟斤拷锟斤拷头锟侥硷拷
+#include "engine.h"
 #include "Logger.h"
 #include "StringSplitUtils.h"
 #include "ConnectInstance.h"
@@ -33,41 +33,41 @@ extern ClientInstance* g_client_instance;
 extern NtUniSDK::INtUniSdkGamerInterface* ctx;
 std::string str;
 #endif // !Linker_NtUniSdk
-// 锟铰硷拷锟斤拷锟斤拷锟斤拷锟侥结构
+// 事件处理器结构
 typedef struct {
     PyObject* callback;
     char* event_name;
-    intptr_t callback_id;  // 锟截碉拷锟斤拷锟斤拷锟斤拷唯一ID锟斤拷锟节达拷锟街凤拷锟?
-    bool is_kernel_event; // 锟角凤拷为锟节猴拷锟铰硷拷锟斤拷锟斤拷锟解处锟斤拷锟斤拷锟斤拷止锟斤拷锟角ｏ拷
+    intptr_t callback_id;  // 回调函数的唯一 ID，使用内存地址
+    bool is_kernel_event; // 是否为内核事件，用于区分清理范围
 } EventHandler;
 
-// 全锟斤拷锟铰硷拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷
+// 全局事件处理器数组
 static EventHandler* event_handlers = NULL;
 static int handler_count = 0;
 static int handler_capacity = 0;
 
-// 锟叫讹拷锟斤拷锟斤拷锟缴碉拷锟矫讹拷锟斤拷锟角凤拷锟斤拷锟?
+// 判断两个可调用对象是否相同
 static bool are_callables_equal(PyObject* callback1, PyObject* callback2) {
-    // 1. 锟饺比斤拷指锟诫（锟斤拷虻サ锟斤拷锟斤拷锟斤拷
+    // 1. 先比较对象指针
     if (callback1 == callback2) {
         return true;
     }
 
-    // 2. 锟饺较猴拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷
+    // 2. 比较函数名称和代码信息
     if (PyFunction_Check(callback1) && PyFunction_Check(callback2)) {
-        // 锟斤拷取锟斤拷锟斤拷锟斤拷
+        // 获取函数名
         PyObject* name1 = PyObject_GetAttrString(callback1, "__name__");
         PyObject* name2 = PyObject_GetAttrString(callback2, "__name__");
 
-        // 锟斤拷取锟斤拷锟斤拷锟斤拷锟?
+        // 获取代码对象
         PyObject* code1 = PyObject_GetAttrString(callback1, "__code__");
         PyObject* code2 = PyObject_GetAttrString(callback2, "__code__");
 
         bool equal = false;
         if (name1 && name2 && code1 && code2) {
-            // 锟饺较猴拷锟斤拷锟斤拷
+            // 比较函数名
             if (PyObject_RichCompareBool(name1, name2, Py_EQ) == 1) {
-                // 锟饺较达拷锟斤拷锟斤拷锟斤拷锟侥硷拷锟斤拷锟斤拷锟斤拷一锟叫号碉拷
+                // 比较代码所在文件名和首行行号
                 PyObject* filename1 = PyObject_GetAttrString(code1, "co_filename");
                 PyObject* filename2 = PyObject_GetAttrString(code2, "co_filename");
                 PyObject* firstlineno1 = PyObject_GetAttrString(code1, "co_firstlineno");
@@ -96,12 +96,12 @@ static bool are_callables_equal(PyObject* callback1, PyObject* callback2) {
     return false;
 }
 
-// 锟斤拷取锟截碉拷锟斤拷锟斤拷锟斤拷唯一锟斤拷识锟斤拷使锟斤拷锟节达拷锟街凤拷锟?
+// 使用回调对象的内存地址作为唯一标识
 static intptr_t get_callback_id(PyObject* callback) {
     return reinterpret_cast<intptr_t>(callback);
 }
 
-// 锟斤拷楹拷锟斤拷欠锟斤拷锟斤拷锟斤拷锟斤拷一锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟?
+// 检查回调是否至少声明了一个参数
 static int check_function_accepts_args(PyObject* callback) {
     PyObject* func_code = PyObject_GetAttrString(callback, "__code__");
     if (!func_code) {
@@ -121,43 +121,43 @@ static int check_function_accepts_args(PyObject* callback) {
     return argcount >= 1;
 }
 
-// 注锟斤拷锟铰硷拷锟侥猴拷锟斤拷锟斤拷支锟街讹拷锟斤拷锟斤拷锟阶拷岬酵伙拷录锟斤拷锟?
+// 注册用户事件，允许同一事件关联多个回调
 static PyObject* engine_register(PyObject* self, PyObject* args) {
     PyObject* callback;
     char* event_name;
 
-    // 锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷录锟斤拷锟斤拷锟斤拷址锟斤拷锟?
+    // 解析回调对象和事件名称
     if (!PyArg_ParseTuple(args, "Os", &callback, &event_name)) {
         return NULL;
     }
 
-    // 锟斤拷锟斤拷一锟斤拷锟斤拷锟斤拷锟角凤拷为锟缴碉拷锟矫讹拷锟斤拷
+    // 检查第一个参数是否可调用
     if (!PyCallable_Check(callback)) {
         PyErr_SetString(PyExc_TypeError, "The first argument must be a callable object");
         return NULL;
     }
 
-    // 锟斤拷楹拷锟斤拷欠锟斤拷锟斤拷锟斤拷锟斤拷一锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟?
+    // 检查回调是否至少声明了一个参数
     if (!check_function_accepts_args(callback)) {
         PyErr_SetString(PyExc_TypeError, "The registered function must accept at least one argument.");
         return NULL;
     }
 
-    // 锟斤拷锟斤拷欠锟斤拷丫锟阶拷锟斤拷锟斤拷同锟侥回碉拷锟斤拷锟斤拷锟斤拷同一锟铰硷拷
+    // 检查相同事件是否已注册相同回调
     for (int i = 0; i < handler_count; i++) {
         if (strcmp(event_handlers[i].event_name, event_name) == 0) {
             if (are_callables_equal(callback, event_handlers[i].callback)) {
-                // 锟斤拷同锟侥回碉拷锟斤拷锟斤拷锟窖撅拷注锟结到同一锟铰硷拷锟斤拷锟饺斤拷注锟缴碉拷锟斤拷注锟斤拷锟铰的ｏ拷锟斤拷锟角ｏ拷
+                // 同一事件已有该回调，替换旧注册项
                 Logger::getInstance().log(LOG_INFO, std::string() + "[Engine] Info: The same callback function has already been registered to the event '" + event_name + "', perform overwrite operation");
 
-                // 锟酵放旧碉拷锟斤拷源
+                // 释放旧资源
                 Py_DECREF(event_handlers[i].callback);
                 free(event_handlers[i].event_name);
 
-                // 锟斤拷锟斤拷锟铰回碉拷锟斤拷锟斤拷锟矫硷拷锟斤拷
+                // 增加新回调的引用计数
                 Py_INCREF(callback);
 
-                // 锟斤拷锟斤拷锟铰硷拷锟斤拷锟斤拷锟斤拷
+                // 更新事件处理器
                 event_handlers[i].callback = callback;
                 event_handlers[i].event_name = strdup(event_name);
                 event_handlers[i].callback_id = get_callback_id(callback);
@@ -170,7 +170,7 @@ static PyObject* engine_register(PyObject* self, PyObject* args) {
 
                 PyObject* repr_str = PyObject_Repr(callback);
                 std::string c_str = repr_str ? (PyUnicode_AsUTF8(repr_str) ? PyUnicode_AsUTF8(repr_str) : "") : "";
-                // 锟斤拷锟斤拷 c_str 锟斤拷锟角ｏ拷
+                // 回调对象的字符串表示，例如：
                 // <common.system.eventHandler.EventHandler object at 0x12345678>
                 Py_DECREF(repr_str);
                 Logger::getInstance().log(LOG_INFO, std::string() + "[Engine] RegisterEngineHandler: Minecraft:Engine:" + event_name +
@@ -183,10 +183,10 @@ static PyObject* engine_register(PyObject* self, PyObject* args) {
         }
     }
 
-    // 锟斤拷锟斤拷锟斤拷锟矫硷拷锟斤拷锟斤拷锟斤拷止锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷
+    // 增加引用计数，防止回调被回收
     Py_INCREF(callback);
 
-    // 锟斤拷展锟铰硷拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷
+    // 扩容事件处理器数组
     if (handler_count >= handler_capacity) {
         int new_capacity = handler_capacity == 0 ? 10 : handler_capacity * 2;
         EventHandler* new_handlers = (EventHandler*)realloc(event_handlers,
@@ -200,7 +200,7 @@ static PyObject* engine_register(PyObject* self, PyObject* args) {
         handler_capacity = new_capacity;
     }
 
-    // 锟芥储锟铰硷拷锟斤拷锟斤拷锟斤拷
+    // 存储事件处理器
     event_handlers[handler_count].callback = callback;
     event_handlers[handler_count].event_name = strdup(event_name);
     event_handlers[handler_count].callback_id = get_callback_id(callback);
@@ -214,7 +214,7 @@ static PyObject* engine_register(PyObject* self, PyObject* args) {
     int new_handler_index = handler_count;
     handler_count++;
 
-    // 统锟狡革拷锟铰硷拷锟斤拷注锟结函锟斤拷锟斤拷锟斤拷
+    // 统计该事件注册的回调数量
     int event_handler_count = 0;
     for (int i = 0; i < handler_count; i++) {
         if (strcmp(event_handlers[i].event_name, event_name) == 0) {
@@ -224,7 +224,7 @@ static PyObject* engine_register(PyObject* self, PyObject* args) {
 
     PyObject* repr_str = PyObject_Repr(callback);
     std::string c_str = repr_str ? (PyUnicode_AsUTF8(repr_str) ? PyUnicode_AsUTF8(repr_str) : "") : "";
-    // 锟斤拷锟斤拷 c_str 锟斤拷锟角ｏ拷
+    // 回调对象的字符串表示，例如：
     // <common.system.eventHandler.EventHandler object at 0x12345678>
     Py_DECREF(repr_str);
     Logger::getInstance().log(LOG_INFO, std::string() + "[Engine] RegisterEngineHandler: Minecraft:Engine:" + event_name +
@@ -234,43 +234,43 @@ static PyObject* engine_register(PyObject* self, PyObject* args) {
 
     Py_RETURN_NONE;
 }
-// 注锟斤拷锟铰硷拷锟侥猴拷锟斤拷锟斤拷支锟街讹拷锟斤拷锟斤拷锟阶拷岬酵伙拷录锟斤拷锟?
+// 注册内核事件，允许同一事件关联多个回调
 static PyObject* register_kernel_event(PyObject* self, PyObject* args) {
     PyObject* callback;
     char* event_name;
 
-    // 锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷录锟斤拷锟斤拷锟斤拷址锟斤拷锟?
+    // 解析回调对象和事件名称
     if (!PyArg_ParseTuple(args, "Os", &callback, &event_name)) {
         return NULL;
     }
 
-    // 锟斤拷锟斤拷一锟斤拷锟斤拷锟斤拷锟角凤拷为锟缴碉拷锟矫讹拷锟斤拷
+    // 检查第一个参数是否可调用
     if (!PyCallable_Check(callback)) {
         PyErr_SetString(PyExc_TypeError, "The first argument must be a callable object");
         return NULL;
     }
 
-    // 锟斤拷楹拷锟斤拷欠锟斤拷锟斤拷锟斤拷锟斤拷一锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟?
+    // 检查回调是否至少声明了一个参数
     if (!check_function_accepts_args(callback)) {
         PyErr_SetString(PyExc_TypeError, "The registered function must accept at least one argument.");
         return NULL;
     }
 
-    // 锟斤拷锟斤拷欠锟斤拷丫锟阶拷锟斤拷锟斤拷同锟侥回碉拷锟斤拷锟斤拷锟斤拷同一锟铰硷拷
+    // 检查相同事件是否已注册相同回调
     for (int i = 0; i < handler_count; i++) {
         if (strcmp(event_handlers[i].event_name, event_name) == 0) {
             if (are_callables_equal(callback, event_handlers[i].callback)) {
-                // 锟斤拷同锟侥回碉拷锟斤拷锟斤拷锟窖撅拷注锟结到同一锟铰硷拷锟斤拷锟饺斤拷注锟缴碉拷锟斤拷注锟斤拷锟铰的ｏ拷锟斤拷锟角ｏ拷
+                // 同一事件已有该回调，替换旧注册项
                 Logger::getInstance().log(LOG_INFO, std::string() + "[Engine] Info: The same callback function has already been registered to the event '" + event_name + "', perform overwrite operation");
 
-                // 锟酵放旧碉拷锟斤拷源
+                // 释放旧资源
                 Py_DECREF(event_handlers[i].callback);
                 free(event_handlers[i].event_name);
 
-                // 锟斤拷锟斤拷锟铰回碉拷锟斤拷锟斤拷锟矫硷拷锟斤拷
+                // 增加新回调的引用计数
                 Py_INCREF(callback);
 
-                // 锟斤拷锟斤拷锟铰硷拷锟斤拷锟斤拷锟斤拷
+                // 更新事件处理器
                 event_handlers[i].callback = callback;
                 event_handlers[i].event_name = strdup(event_name);
                 event_handlers[i].callback_id = get_callback_id(callback);
@@ -283,7 +283,7 @@ static PyObject* register_kernel_event(PyObject* self, PyObject* args) {
 
                 PyObject* repr_str = PyObject_Repr(callback);
                 std::string c_str = repr_str ? (PyUnicode_AsUTF8(repr_str) ? PyUnicode_AsUTF8(repr_str) : "") : "";
-                // 锟斤拷锟斤拷 c_str 锟斤拷锟角ｏ拷
+                // 回调对象的字符串表示，例如：
                 // <common.system.eventHandler.EventHandler object at 0x12345678>
                 Py_DECREF(repr_str);
                 Logger::getInstance().log(LOG_INFO, std::string() + "[Engine] RegisterEngineHandler: Minecraft:Engine:" + event_name +
@@ -296,10 +296,10 @@ static PyObject* register_kernel_event(PyObject* self, PyObject* args) {
         }
     }
 
-    // 锟斤拷锟斤拷锟斤拷锟矫硷拷锟斤拷锟斤拷锟斤拷止锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷
+    // 增加引用计数，防止回调被回收
     Py_INCREF(callback);
 
-    // 锟斤拷展锟铰硷拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷
+    // 扩容事件处理器数组
     if (handler_count >= handler_capacity) {
         int new_capacity = handler_capacity == 0 ? 10 : handler_capacity * 2;
         EventHandler* new_handlers = (EventHandler*)realloc(event_handlers,
@@ -313,11 +313,11 @@ static PyObject* register_kernel_event(PyObject* self, PyObject* args) {
         handler_capacity = new_capacity;
     }
 
-    // 锟芥储锟铰硷拷锟斤拷锟斤拷锟斤拷
+    // 存储事件处理器
     event_handlers[handler_count].callback = callback;
     event_handlers[handler_count].event_name = strdup(event_name);
     event_handlers[handler_count].callback_id = get_callback_id(callback);
-    event_handlers[handler_count].is_kernel_event = true; // 锟斤拷锟轿拷诤锟斤拷录锟?
+    event_handlers[handler_count].is_kernel_event = true; // 标记为内核事件
 
     if (!event_handlers[handler_count].event_name) {
         Py_DECREF(callback);
@@ -328,7 +328,7 @@ static PyObject* register_kernel_event(PyObject* self, PyObject* args) {
     int new_handler_index = handler_count;
     handler_count++;
 
-    // 统锟狡革拷锟铰硷拷锟斤拷注锟结函锟斤拷锟斤拷锟斤拷
+    // 统计该事件注册的回调数量
     int event_handler_count = 0;
     for (int i = 0; i < handler_count; i++) {
         if (strcmp(event_handlers[i].event_name, event_name) == 0) {
@@ -338,7 +338,7 @@ static PyObject* register_kernel_event(PyObject* self, PyObject* args) {
 
     PyObject* repr_str = PyObject_Repr(callback);
     std::string c_str = repr_str ? (PyUnicode_AsUTF8(repr_str) ? PyUnicode_AsUTF8(repr_str) : "") : "";
-    // 锟斤拷锟斤拷 c_str 锟斤拷锟角ｏ拷
+    // 回调对象的字符串表示，例如：
     // <common.system.eventHandler.EventHandler object at 0x12345678>
     Py_DECREF(repr_str);
     Logger::getInstance().log(LOG_INFO, std::string() + "[Engine] RegisterEngineHandler: Minecraft:Engine:" + event_name +
@@ -349,33 +349,33 @@ static PyObject* register_kernel_event(PyObject* self, PyObject* args) {
     Py_RETURN_NONE;
 }
 
-// 锟斤拷注锟斤拷锟铰硷拷锟侥猴拷锟斤拷
+// 注销事件回调
 static PyObject* engine_unregister(PyObject* self, PyObject* args) {
     PyObject* callback = NULL;
     char* event_name = NULL;
 
-    // 锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟铰硷拷锟斤拷锟斤拷锟街凤拷锟斤拷锟酵匡拷选锟侥猴拷锟斤拷锟斤拷锟斤拷
+    // 解析事件名称和可选的回调对象
     if (!PyArg_ParseTuple(args, "s|O", &event_name, &callback)) {
         return NULL;
     }
 
-    // 锟斤拷锟矫伙拷锟斤拷峁╋拷氐锟斤拷锟斤拷锟斤拷锟斤拷锟缴撅拷锟斤拷锟斤拷录锟斤拷锟斤拷锟斤拷写锟斤拷锟斤拷锟?
+    // 未提供回调时，删除该事件的所有处理器
     if (callback == NULL) {
         int removed_count = 0;
 
         for (int i = 0; i < handler_count; i++) {
             if (strcmp(event_handlers[i].event_name, event_name) == 0) {
-                // 锟酵凤拷锟斤拷源
+                // 释放资源
                 Py_DECREF(event_handlers[i].callback);
                 free(event_handlers[i].event_name);
 
-                // 锟斤拷锟斤拷锟揭伙拷锟皆拷锟斤拷贫锟斤拷锟斤拷锟角拔伙拷锟?
+                // 将最后一个元素移到当前位置
                 if (i < handler_count - 1) {
                     event_handlers[i] = event_handlers[handler_count - 1];
                 }
 
                 handler_count--;
-                i--; // 锟斤拷锟铰硷拷榈鼻拔伙拷茫锟斤拷锟轿拷乇锟斤拷贫锟斤拷耍锟?
+                i--; // 重新检查当前位置，因为该位置已换入其他元素
                 removed_count++;
             }
         }
@@ -392,7 +392,7 @@ static PyObject* engine_unregister(PyObject* self, PyObject* args) {
         }
     }
 
-    // 锟斤拷锟斤拷峁╋拷嘶氐锟斤拷锟斤拷锟斤拷锟街簧撅拷锟狡ワ拷锟侥达拷锟斤拷锟斤拷
+    // 提供回调时，只删除匹配的处理器
     if (!PyCallable_Check(callback)) {
         PyErr_SetString(PyExc_TypeError, "The second argument must be a callable object");
         return NULL;
@@ -404,18 +404,18 @@ static PyObject* engine_unregister(PyObject* self, PyObject* args) {
 
             PyObject* repr_str = PyObject_Repr(callback);
             std::string c_str = repr_str ? (PyUnicode_AsUTF8(repr_str) ? PyUnicode_AsUTF8(repr_str) : "") : "";
-            // 锟斤拷锟斤拷 c_str 锟斤拷锟角ｏ拷
+            // 回调对象的字符串表示，例如：
             // <common.system.eventHandler.EventHandler object at 0x12345678>
             Py_DECREF(repr_str);
-            // 锟斤拷录锟斤拷志
+            // 记录日志
             Logger::getInstance().log(LOG_INFO, std::string() + "[Engine] UnregisterEngineHandler: Minecraft:Engine:" + event_name +
                 " "+ c_str);
 
-            // 锟酵凤拷锟斤拷源
+            // 释放资源
             Py_DECREF(event_handlers[i].callback);
             free(event_handlers[i].event_name);
 
-            // 锟斤拷锟斤拷锟揭伙拷锟皆拷锟斤拷贫锟斤拷锟斤拷锟角拔伙拷锟?
+            // 将最后一个元素移到当前位置
             if (i < handler_count - 1) {
                 event_handlers[i] = event_handlers[handler_count - 1];
             }
@@ -432,7 +432,7 @@ static PyObject* engine_unregister(PyObject* self, PyObject* args) {
     Py_RETURN_FALSE;
 }
 /*
-// 取锟斤拷注锟斤拷锟铰硷拷锟侥猴拷锟斤拷
+// 取消事件回调注册
 static PyObject* engine_unregister(PyObject* self, PyObject* args) {
     PyObject* callback;
     char* event_name;
@@ -452,11 +452,11 @@ static PyObject* engine_unregister(PyObject* self, PyObject* args) {
     }
 
     if (found_index != -1) {
-        // 锟揭碉拷匹锟斤拷锟斤拷录锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷瞥锟斤拷锟?
+        // 找到匹配的事件处理器并将其移除
         Py_DECREF(event_handlers[found_index].callback);
         free(event_handlers[found_index].event_name);
 
-        // 锟斤拷锟斤拷锟斤拷锟叫碉拷元锟斤拷锟斤拷前锟狡讹拷
+        // 将后续元素前移
         for (int i = found_index; i < handler_count - 1; i++) {
             event_handlers[i] = event_handlers[i + 1];
         }
@@ -473,7 +473,7 @@ static PyObject* engine_unregister(PyObject* self, PyObject* args) {
     Py_RETURN_NONE;
 }
 */
-// 锟斤拷锟斤拷录锟斤拷欠锟斤拷锟阶拷锟?
+// 检查事件回调是否已注册
 static PyObject* engine_is_registered(PyObject* self, PyObject* args) {
     PyObject* callback;
     char* event_name;
@@ -493,7 +493,7 @@ static PyObject* engine_is_registered(PyObject* self, PyObject* args) {
     Py_RETURN_FALSE;
 }
 
-// 锟斤拷取指锟斤拷锟铰硷拷锟斤拷注锟结函锟斤拷锟斤拷锟斤拷
+// 获取指定事件注册的回调数量
 static PyObject* engine_get_event_handler_count(PyObject* self, PyObject* args) {
     char* event_name;
 
@@ -511,7 +511,7 @@ static PyObject* engine_get_event_handler_count(PyObject* self, PyObject* args) 
     return PyLong_FromLong(count);
 }
 
-// C++锟姐触锟斤拷锟铰硷拷锟侥猴拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷C++使锟矫ｏ拷
+// 供 C++ 调用的事件触发函数
 namespace {
 // Counts every event dispatch as an in-flight task so VectorUI can tell
 // Idle / Busy / Portal apart; also flags chat activity for the third state.
@@ -528,7 +528,7 @@ void trigger_event(const char* event_name, PyObject* args_array) {
     //PyGILState_STATE oldstate = PyGILState_Ensure();
     if (!event_handlers || !args_array) return;
 
-    // 确锟斤拷args_array锟斤拷锟叫憋拷锟斤拷元锟斤拷
+    // 确保 args_array 是列表或元组
     if (!PyList_Check(args_array) && !PyTuple_Check(args_array)) {
         Logger::getInstance().log(LOG_ERROR, "[Engine] The parameter must be a list or a tuple");
         return;
@@ -537,9 +537,9 @@ void trigger_event(const char* event_name, PyObject* args_array) {
     int triggered_count = 0;
     for (int i = 0; i < handler_count; i++) {
         if (strcmp(event_handlers[i].event_name, event_name) == 0) {
-            // 锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷元锟介传锟捷革拷锟截碉拷锟斤拷锟斤拷
+            // 将参数数组作为一个元组元素传给回调
             PyObject* arg_tuple = PyTuple_New(1);
-            Py_INCREF(args_array); // 锟斤拷锟斤拷锟斤拷锟矫硷拷锟斤拷
+            Py_INCREF(args_array); // 增加引用计数
             PyTuple_SetItem(arg_tuple, 0, args_array);
             PyObject* result;
             try {
@@ -547,7 +547,7 @@ void trigger_event(const char* event_name, PyObject* args_array) {
                 Py_DECREF(arg_tuple);
 
                 if (result == NULL) {
-                    PyErr_Print(); // 锟斤拷印Python锟届常
+                    PyErr_Print(); // 打印 Python 异常
                 }
                 else {
                     Py_DECREF(result);
@@ -555,7 +555,7 @@ void trigger_event(const char* event_name, PyObject* args_array) {
             }
             catch (...) {
                 Logger::getInstance().log(LOG_ERROR, "python call object error.");
-                PyErr_Print(); // 锟斤拷印Python锟届常
+                PyErr_Print(); // 打印 Python 异常
             }
             triggered_count++;
         }
@@ -572,13 +572,13 @@ void trigger_event(const char* event_name, PyObject* args_array) {
     //PyGILState_Release(oldstate);
 }
 
-// 锟斤拷锟斤拷锟铰硷拷锟斤拷锟斤拷锟捷讹拷锟斤拷锟斤拷锟斤拷锟斤拷远锟斤拷锟斤拷锟斤拷锟斤拷锟介）
+// 通过可变参数构建列表并触发事件
 void trigger_event_with_args(const char* event_name, int arg_count, ...) {
     if (!event_handlers) return;
 
     PyGILState_STATE gstate = PyGILState_Ensure();
 
-    // 锟斤拷锟斤拷锟斤拷锟斤拷锟叫憋拷
+    // 创建参数列表
     PyObject* args_list = PyList_New(arg_count);
     if (!args_list) {
         PyGILState_Release(gstate);
@@ -590,13 +590,13 @@ void trigger_event_with_args(const char* event_name, int arg_count, ...) {
 
     for (int i = 0; i < arg_count; i++) {
         PyObject* arg = va_arg(vl, PyObject*);
-        Py_INCREF(arg); // 锟斤拷锟斤拷锟斤拷锟矫硷拷锟斤拷
+        Py_INCREF(arg); // 增加引用计数
         PyList_SetItem(args_list, i, arg);
     }
 
     va_end(vl);
 
-    // 锟斤拷锟斤拷锟铰硷拷
+    // 触发事件
     int triggered_count = 0;
     for (int i = 0; i < handler_count; i++) {
         if (strcmp(event_handlers[i].event_name, event_name) == 0) {
@@ -627,7 +627,7 @@ void trigger_event_with_args(const char* event_name, int arg_count, ...) {
         ", Number of remaining handlers: " + std::to_string(triggered_count));
 }
 
-// 锟斤拷锟斤拷锟矫的达拷锟斤拷锟斤拷锟斤拷锟斤拷Python锟缴碉拷锟矫ｏ拷
+// 供 Python 调用的事件触发函数
 static PyObject* engine_trigger(PyObject* self, PyObject* args) {
     char* event_name;
     PyObject* args_array = NULL;
@@ -637,11 +637,11 @@ static PyObject* engine_trigger(PyObject* self, PyObject* args) {
     }
 
     if (args_array == NULL) {
-        // 锟斤拷锟矫伙拷锟斤拷峁╋拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟?
+        // 用户未提供参数时创建空列表
         args_array = PyList_New(0);
     }
     else if (!PyList_Check(args_array) && !PyTuple_Check(args_array)) {
-        // 锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷斜锟斤拷锟皆拷椋拷锟斤拷锟斤拷装锟斤拷锟叫憋拷
+        // 将其他参数类型包装为列表
         PyObject* temp = args_array;
         args_array = PyList_New(1);
         if (args_array) {
@@ -661,12 +661,12 @@ static PyObject* engine_trigger(PyObject* self, PyObject* args) {
     Py_RETURN_NONE;
 }
 
-// 锟斤拷取锟斤拷注锟斤拷锟铰硷拷锟斤拷锟斤拷锟侥猴拷锟斤拷
+// 获取已注册事件处理器的总数
 static PyObject* engine_get_handler_count(PyObject* self, PyObject* args) {
     return PyLong_FromLong(handler_count);
 }
 
-// 锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷止锟节达拷泄漏锟斤拷
+// 清理所有事件处理器，释放持有的资源
 static PyObject* engine_cleanup(PyObject* self, PyObject* args) {
     for (int i = 0; i < handler_count; i++) {
         Py_DECREF(event_handlers[i].callback);
@@ -680,19 +680,19 @@ static PyObject* engine_cleanup(PyObject* self, PyObject* args) {
     Logger::getInstance().log(LOG_INFO, "Clear all event handlers.");
     Py_RETURN_NONE;
 }
-// 锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷止锟节达拷泄漏锟斤拷
+// 清理用户事件处理器，保留内核事件
 static PyObject* engine_user_cleanup(PyObject* self, PyObject* args) {
-    // 1. 锟斤拷锟斤拷锟介保锟斤拷
+    // 1. 空数组保护
     if (event_handlers == NULL || handler_count == 0) {
         Logger::getInstance().log(LOG_INFO, "No user event handlers to clear.");
         Py_RETURN_NONE;
     }
 
-    // 2. 锟斤拷锟斤拷锟斤拷锟介，锟斤拷锟斤拷锟节猴拷锟铰硷拷锟斤拷源 + 锟窖憋拷锟斤拷锟斤拷元锟斤拷前锟狡ｏ拷锟斤拷锟斤拷锟秸讹拷锟斤拷
-    int new_count = 0; // 锟斤拷录锟斤拷锟斤拷锟斤拷元锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟节猴拷锟铰硷拷锟斤拷
+    // 2. 释放用户事件资源，并将保留项向前压紧
+    int new_count = 0; // 记录保留的内核事件数量
     for (int i = 0; i < handler_count; i++) {
         if (!event_handlers[i].is_kernel_event) {
-            // 锟斤拷锟斤拷锟节猴拷锟铰硷拷锟斤拷源
+            // 释放用户事件资源
             if (event_handlers[i].callback != NULL) {
                 Py_DECREF(event_handlers[i].callback);
                 event_handlers[i].callback = NULL;
@@ -703,31 +703,31 @@ static PyObject* engine_user_cleanup(PyObject* self, PyObject* args) {
             }
         }
         else {
-            // 锟斤拷锟节猴拷锟铰硷拷锟斤拷前锟狡碉拷锟斤拷位锟矫ｏ拷锟斤拷锟斤拷锟秸讹拷
+            // 将内核事件前移以填补空位
             event_handlers[new_count] = event_handlers[i];
             new_count++;
         }
     }
 
-    // 3. 锟斤拷锟斤拷锟斤拷效元锟斤拷锟斤拷锟斤拷锟斤拷锟秸讹拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷
+    // 3. 更新有效元素数量
     handler_count = new_count;
 
     Logger::getInstance().logv(LOG_INFO, "Clear all user event handlers, total remaining handlers: %d", handler_count);
     Py_RETURN_NONE;
 }
-// 锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷止锟节达拷泄漏 + 锟斤拷锟斤拷锟斤拷锟斤拷斩锟斤拷锟?
+// 清理内核事件处理器，保留用户事件
 static PyObject* engine_kernel_cleanup(PyObject* self, PyObject* args) {
-    // 1. 锟斤拷锟斤拷锟介保锟斤拷
+    // 1. 空数组保护
     if (event_handlers == NULL || handler_count == 0) {
         Logger::getInstance().log(LOG_INFO, "No kernel event handlers to clear.");
         Py_RETURN_NONE;
     }
 
-    // 2. 锟斤拷锟斤拷锟斤拷锟介，锟斤拷锟斤拷锟节猴拷锟铰硷拷锟斤拷源 + 锟窖憋拷锟斤拷锟斤拷元锟斤拷前锟狡ｏ拷锟斤拷锟斤拷锟秸讹拷锟斤拷
-    int new_count = 0; // 锟斤拷录锟斤拷锟斤拷锟斤拷元锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟节猴拷锟铰硷拷锟斤拷
+    // 2. 释放内核事件资源，并将保留项向前压紧
+    int new_count = 0; // 记录保留的用户事件数量
     for (int i = 0; i < handler_count; i++) {
         if (event_handlers[i].is_kernel_event) {
-            // 锟斤拷锟斤拷锟节猴拷锟铰硷拷锟斤拷源
+            // 释放内核事件资源
             if (event_handlers[i].callback != NULL) {
                 Py_DECREF(event_handlers[i].callback);
                 event_handlers[i].callback = NULL;
@@ -738,20 +738,20 @@ static PyObject* engine_kernel_cleanup(PyObject* self, PyObject* args) {
             }
         }
         else {
-            // 锟斤拷锟节猴拷锟铰硷拷锟斤拷前锟狡碉拷锟斤拷位锟矫ｏ拷锟斤拷锟斤拷锟秸讹拷
+            // 将用户事件前移以填补空位
             event_handlers[new_count] = event_handlers[i];
             new_count++;
         }
     }
 
-    // 3. 锟斤拷锟斤拷锟斤拷效元锟斤拷锟斤拷锟斤拷锟斤拷锟秸讹拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷
+    // 3. 更新有效元素数量
     handler_count = new_count;
 
     Logger::getInstance().logv(LOG_INFO, "Clear all kernel event handlers, total remaining handlers: %d", handler_count);
     Py_RETURN_NONE;
 }
 
-// 锟斤拷取锟斤拷锟斤拷注锟斤拷锟斤拷录锟斤拷锟较拷锟斤拷锟斤拷诘锟斤拷裕锟?
+// 获取所有注册事件的信息，用于调试
 static PyObject* engine_get_events_info(PyObject* self, PyObject* args) {
     PyObject* result_dict = PyDict_New();
 
@@ -759,7 +759,7 @@ static PyObject* engine_get_events_info(PyObject* self, PyObject* args) {
         PyObject* event_name = PyTextFromUtf8(event_handlers[i].event_name);
         PyObject* callback_id = PyLong_FromLongLong(static_cast<long long>(event_handlers[i].callback_id));
 
-        // 锟斤拷锟截碉拷ID锟斤拷锟接碉拷锟斤拷应锟铰硷拷锟斤拷锟斤拷锟叫憋拷锟斤拷
+        // 将回调 ID 加入对应事件的处理器列表
         PyObject* handler_list = PyDict_GetItem(result_dict, event_name);
         if (!handler_list) {
             handler_list = PyList_New(0);
@@ -878,25 +878,25 @@ static PyObject* do_login(PyObject* self, PyObject* args) {
 
     Py_RETURN_NONE;
 }
-// 执锟斤拷cmd指锟斤拷
+// 执行系统命令
 static PyObject* system_cmd(PyObject* self, PyObject* args) {
     char* message;
 
-    // 锟斤拷锟斤拷锟斤拷锟斤拷
+    // 解析参数
     if (!PyArg_ParseTuple(args, "s", &message)) {
         return NULL;
     }
-    // 直锟接碉拷锟斤拷锟斤拷锟叫碉拷API锟斤拷锟斤拷
+    // 调用系统命令接口
     system(message);
 
     Py_RETURN_NONE;
 }
 static PyObject* exit_process(PyObject* self, PyObject* args) {
-    // 1. 锟斤拷锟斤拷锟斤拷Python锟斤拷锟斤拷锟斤拷锟斤拷源锟斤拷锟斤拷锟斤拷锟剿筹拷锟斤拷锟斤拷锟斤拷锟节达拷泄漏锟斤拷
+    // 1. 释放 Python 解释器资源
     Py_Finalize();
-    // 2. 锟斤拷锟斤拷锟剿筹拷锟斤拷锟教ｏ拷EXIT_SUCCESS = 0锟斤拷锟斤拷准锟剿筹拷锟诫）
+    // 2. 正常退出进程，EXIT_SUCCESS 为标准成功退出码
     exit(EXIT_SUCCESS);
-    // return只锟斤拷锟斤拷锟斤拷锟斤法锟斤拷实锟绞诧拷锟斤拷执锟叫ｏ拷exit锟窖撅拷锟斤拷止锟斤拷锟教ｏ拷
+    // exit 已终止进程，以下返回语句不会执行
     Py_RETURN_NONE;
 }
 static PyObject* get_server_ip(PyObject* self, PyObject* args) {
@@ -1035,17 +1035,17 @@ static PyObject* command_update(PyObject* self, PyObject* args) {
     }
     if (!PyBool_Check(keep_redstone)) {
         PyErr_SetString(PyExc_TypeError, "Expected a boolean argument (True/False)");
-        return NULL; // 锟阶筹拷锟斤拷锟酵达拷锟襟，凤拷锟斤拷 NULL
+        return NULL; // 抛出类型错误并返回 NULL
     }
     keep_redstone_ = INT_TO_BOOL(PyObject_IsTrue(keep_redstone));
     if (!PyBool_Check(co)) {
         PyErr_SetString(PyExc_TypeError, "Expected a boolean argument (True/False)");
-        return NULL; // 锟阶筹拷锟斤拷锟酵达拷锟襟，凤拷锟斤拷 NULL
+        return NULL; // 抛出类型错误并返回 NULL
     }
     co_ = INT_TO_BOOL(PyObject_IsTrue(co));
     if (!PyBool_Check(sta_tick)) {
         PyErr_SetString(PyExc_TypeError, "Expected a boolean argument (True/False)");
-        return NULL; // 锟阶筹拷锟斤拷锟酵达拷锟襟，凤拷锟斤拷 NULL
+        return NULL; // 抛出类型错误并返回 NULL
     }
     sta_tick_ = INT_TO_BOOL(PyObject_IsTrue(sta_tick));
     CommandBlockUpdate cbu;
@@ -1064,56 +1064,56 @@ static PyObject* command_update(PyObject* self, PyObject* args) {
     cbu.ShouldTrackOutput = false;
     cbu.TickDelay = tick;
 
-    // 使锟斤拷CommandBlockUpdate锟斤拷锟斤拷锟酵ｏ拷锟斤拷锟斤拷锟斤拷锟斤拷锟捷帮拷锟斤拷锟斤拷一锟斤拷
+    // 通过统一发送接口发送 CommandBlockUpdate 数据包
     g_client_instance->getInstance()->WritePacket(cbu);
     Py_RETURN_NONE;
 }
 /**
- * @brief 锟斤拷 Params::params (std::vector<std::string>) 转为 Python 锟叫憋拷锟斤拷锟斤拷锟斤拷
- * @param self Python 模锟斤拷/实锟斤拷指锟诫（锟斤拷展锟斤拷锟斤拷锟教讹拷锟斤拷锟斤拷锟斤拷
- * @param args Python 锟斤拷锟斤拷牟锟斤拷锟斤拷锟斤拷舜锟斤拷薏锟斤拷锟斤拷锟斤拷锟秸嘉伙拷锟?
- * @return PyObject* 指锟斤拷 Python 锟叫憋拷锟斤拷指锟诫，失锟杰凤拷锟斤拷 NULL锟斤拷锟睫憋拷准锟斤拷锟斤拷锟?
+ * @brief 将 Params::params 转换为 Python 列表。
+ * @param self Python 模块或实例对象。
+ * @param args Python 参数对象，此处未使用。
+ * @return 成功时返回 Python 列表，失败时返回 NULL 并设置异常。
  */
 static PyObject* getparams(PyObject* self, PyObject* args) {
-    // 1. 锟斤拷取 C++ 锟斤拷锟?std::vector<std::string>
+    // 1. 获取 C++ 字符串 vector
     const std::vector<std::string>& cpp_params = Params::params;
 
-    // 2. 锟斤拷锟斤拷锟秸碉拷 Python 锟叫憋拷锟斤拷锟斤拷锟斤拷锟斤拷 vector 一锟斤拷
+    // 2. 创建与 vector 等长的 Python 列表
     PyObject* py_list = PyList_New(cpp_params.size());
     if (py_list == NULL) {
-        // 锟斤拷锟斤拷锟斤拷 Python 锟届常锟斤拷锟斤拷使锟矫憋拷准锟斤拷锟?
+        // 创建失败时设置 Python 内存异常
         PyErr_SetString(PyExc_MemoryError, "Failed to create Python list for params");
         return NULL;
     }
 
-    // 3. 锟斤拷锟斤拷 vector锟斤拷锟斤拷锟阶拷锟轿?Python 锟街凤拷锟斤拷锟斤拷锟斤拷锟接碉拷锟叫憋拷
+    // 3. 遍历 vector，将各元素转换为 Python 字符串
     for (size_t i = 0; i < cpp_params.size(); ++i) {
-        // 锟斤拷 C++ string 转为 Python 2.7 锟街凤拷锟斤拷锟斤拷锟斤拷PyString锟斤拷
+        // 将 C++ 字符串按 GBK 转换为 Python 字符串
         PyObject* py_str = PyTextFromGbk(cpp_params[i].c_str());
         if (py_str == NULL) {
-            // 转锟斤拷失锟杰ｏ拷锟酵凤拷锟窖达拷锟斤拷锟斤拷锟叫憋拷锟斤拷锟斤拷锟斤拷锟届常锟襟返伙拷
+            // 转换失败时释放列表并设置异常
             Py_DECREF(py_list);
             PyErr_SetString(PyExc_ValueError, "Failed to convert param string");
             return NULL;
         }
 
-        // 锟斤拷锟街凤拷锟斤拷锟斤拷锟接碉拷锟叫憋拷指锟斤拷位锟斤拷
+        // 将字符串放入列表的对应位置
         int ret = PyList_SetItem(py_list, i, py_str);
         if (ret != 0) {
-            // 锟斤拷锟斤拷失锟杰ｏ拷锟酵凤拷锟斤拷锟斤拷锟窖凤拷锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷斐ｏ拷蠓祷锟?
+            // 设置失败时释放对象并设置异常
             Py_DECREF(py_list);
             Py_DECREF(py_str);
             PyErr_SetString(PyExc_RuntimeError, "Failed to set param to list");
             return NULL;
         }
-        // PyList_SetItem 锟斤拷庸锟?py_str 锟斤拷锟斤拷锟矫硷拷锟斤拷锟斤拷锟斤拷锟斤拷锟街讹拷 DECREF
+        // PyList_SetItem 接管 py_str 的引用，成功后无需手动 DECREF
     }
 
-    // 4. 锟斤拷锟斤拷转锟斤拷锟斤拷锟?Python 锟叫憋拷锟斤拷args 锟斤拷式锟斤拷
+    // 4. 返回转换后的 Python 列表
     return py_list;
 }
 
-// 发送 MovePlayer 旋转包 (1.21.120, mode=3 rotation)，让服务器直接应用视角变化
+// 发送 MovePlayer 旋转包（1.21.120，mode=3），让服务器应用视角变化
 static void sendHeadRotationPacket(ClientInstance* ci, const LocalPlayerSnapshot& player) {
     MovePlayer mp;
     mp.EntityRuntimeID = player.entityRuntimeID;
@@ -1132,7 +1132,7 @@ static PyObject* add_head_x(PyObject* self, PyObject* args) {
     if (!PyArg_ParseTuple(args, "f", &input_num)) {
         return NULL;
     }
-    // add_head_x = 俯仰角 pitch（上下），对应 headRotation.x
+    // add_head_x 调整俯仰角 pitch，对应 headRotation.x
     ClientInstance* ci = g_client_instance->getInstance()->getClientInstance();
     LocalPlayer* lp = ci->getLocalPlayer();
     lp->AddHeadRotation(input_num, 0);
@@ -1145,7 +1145,7 @@ static PyObject* add_head_y(PyObject* self, PyObject* args) {
     if (!PyArg_ParseTuple(args, "f", &input_num)) {
         return NULL;
     }
-    // add_head_y = 偏转角 yaw（左右），对应 headRotation.y；headYaw 跟随身体水平旋转
+    // add_head_y 调整偏转角 yaw，对应 headRotation.y；headYaw 随身体水平旋转
     ClientInstance* ci = g_client_instance->getInstance()->getClientInstance();
     LocalPlayer* lp = ci->getLocalPlayer();
     lp->AddHeadRotation(0, input_num);
@@ -1161,13 +1161,13 @@ static bool getConfirmedPlayerState(LocalPlayerSnapshot& state) {
     return state.available;
 }
 static PyObject* get_head_x(PyObject* self, PyObject* args) {
-    // get_head_x = 俯仰角 pitch
+    // get_head_x 返回俯仰角 pitch
     LocalPlayerSnapshot state;
     if (!getConfirmedPlayerState(state) || !state.rotationAvailable) Py_RETURN_NONE;
     return PyFloat_FromDouble(state.headRotation.x);
 }
 static PyObject* get_head_y(PyObject* self, PyObject* args) {
-    // get_head_y = 偏转角 yaw
+    // get_head_y 返回偏转角 yaw
     LocalPlayerSnapshot state;
     if (!getConfirmedPlayerState(state) || !state.rotationAvailable) Py_RETURN_NONE;
     return PyFloat_FromDouble(state.headRotation.y);
@@ -1229,7 +1229,7 @@ static PyObject* move(PyObject* self, PyObject* args) {
     ClientInstance* ci = g_client_instance->getInstance()->getClientInstance();
     LocalPlayer* lp = ci->getLocalPlayer();
     const LocalPlayerSnapshot player = lp->GetSnapshot();
-    // 1. 发送 MovePlayer 传送包 (1.21.120, mode=2 teleport)，不依赖 /tp 指令权限
+    // 1. 发送 MovePlayer 传送包（1.21.120，mode=2），无需 /tp 指令权限
     MovePlayer mp;
     mp.EntityRuntimeID = player.entityRuntimeID;
     mp.Position = Vec3{ x, y, z };
@@ -1243,7 +1243,7 @@ static PyObject* move(PyObject* self, PyObject* args) {
     mp.SourceEntityType = 0;
     mp.Tick = (__int64)ci->getTick();
     g_client_instance->getInstance()->WritePacket(mp);
-    // 2. 同步本地坐标，让 get_pot 立即反映目标位置（服务器确认后经 onIDMovePlayer 再次校正）
+    // 2. 同步本地坐标；服务器确认后由 onIDMovePlayer 再次校正
     lp->SetPosition(Vec3{ x, y, z }, false);
     ci->updateLocalPlayerStateOnServer();
     Py_RETURN_NONE;
@@ -1301,7 +1301,7 @@ static PyObject* get_subchunk_blocks(PyObject* self, PyObject* args) {
 
     std::vector<SubChunkClient::BlockData> blocks;
     bool req_ok;
-    Py_BEGIN_ALLOW_THREADS   // 释放 GIL:等待响应时让接收线程能处理 174 包 + Python 回调
+    Py_BEGIN_ALLOW_THREADS   // 等待响应时释放 GIL，让接收线程处理 174 包及 Python 回调
     req_ok = SubChunkClient::RequestBlocks(ox, oy, oz, offsets, blocks);
     Py_END_ALLOW_THREADS
     if (!req_ok) {
@@ -1404,7 +1404,7 @@ static PyObject* register_protocol_event(PyObject* self, PyObject* args) {
     }
     if (!PyBool_Check(is_kernel)) {
         PyErr_SetString(PyExc_TypeError, "Expected a boolean argument (True/False)");
-        return NULL; // 锟阶筹拷锟斤拷锟酵达拷锟襟，凤拷锟斤拷 NULL
+        return NULL; // 抛出类型错误并返回 NULL
     }
     is_kernel_c = INT_TO_BOOL(PyObject_IsTrue(is_kernel));
 
@@ -1419,7 +1419,7 @@ static PyObject* register_protocol_event(PyObject* self, PyObject* args) {
     g_client_instance->getInstance()->RegisterReceiveCallBack(packet_id, callback, is_kernel_c);
     PyObject* repr_str = PyObject_Repr(callback);
     std::string c_str = repr_str ? (PyUnicode_AsUTF8(repr_str) ? PyUnicode_AsUTF8(repr_str) : "") : "";
-    // 锟斤拷锟斤拷 c_str 锟斤拷锟角ｏ拷
+    // 回调对象的字符串表示，例如：
     // <common.system.eventHandler.EventHandler object at 0x12345678>
 
 
@@ -1461,7 +1461,7 @@ static PyObject* clear_all_user_protocol_event(PyObject* self, PyObject* args) {
 }
 
 
-// 模锟介方锟斤拷锟斤拷锟斤拷
+// 模块方法表
 static PyMethodDef EngineMethods[] = {
     {"get_mcp_load_config", get_mcp_load_config, METH_NOARGS, "get mcp config"},
     {"rpc", rpc, METH_VARARGS, "Send netease rpc."},
@@ -1520,7 +1520,7 @@ static PyMethodDef EngineMethods[] = {
     {"respawn", respawn, METH_VARARGS, ""},
 
 
-    {NULL, NULL, 0, NULL} // 锟斤拷锟斤拷锟斤拷锟?
+    {NULL, NULL, 0, NULL} // 方法表结束标记
 };
 
 // Module init (Python 3)
@@ -1562,44 +1562,44 @@ PyMODINIT_FUNC PyInit_engine(void) {
 
 
 
-// 2. 锟斤拷锟斤拷实锟斤拷锟斤拷raknet.get_raknet()
+// 2. 创建客户端实例
 static PyObject*
 raknet_get_client(PyObject* self, PyObject* args)
 {
-    // 锟斤拷锟斤拷C锟结构锟斤拷锟节达拷
+    // 分配 C++ 客户端对象
     ClientInstance* inst = new ClientInstance();
     if (!inst) {
         PyErr_SetString(PyExc_MemoryError, "Failed to allocate RakNet instance");
         return NULL;
     }
 
-    // 锟斤拷C指锟斤拷锟阶帮拷锟絇yCObject锟斤拷锟截ｏ拷Python锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷装锟斤拷锟斤拷
+    // 将 C++ 指针封装为 Python capsule 返回
     return PyCapsule_New(inst, "client", NULL);
 }
 /*
-// 3. 锟斤拷取锟斤拷锟皆ｏ拷raknet.get(self) 锟斤拷 锟斤拷锟斤拷锟斤拷get_port_ip为锟斤拷
+// 3. 获取属性，以 get_port_ip 为例
 static PyObject*
 raknet_get_port_ip(PyObject* self, PyObject* args)
 {
-    // 锟斤拷锟斤拷Python锟姐传锟斤拷锟絇yCObject锟斤拷锟斤拷RakNet实锟斤拷锟斤拷装锟斤拷锟斤拷
+    // 解析 Python 传入的客户端包装对象
     PyObject* py_inst;
     if (!PyArg_ParseTuple(args, "O", &py_inst)) {
         return NULL;
     }
 
-    // 锟斤拷PyCObject锟斤拷锟斤拷取C锟斤拷指锟斤拷
+    // 从 Python capsule 中获取 C++ 指针
     RakNetInstance* inst = (RakNetInstance*)PyCapsule_GetPointer(py_inst, "client");
     if (!inst) {
         PyErr_SetString(PyExc_ValueError, "Invalid RakNet instance");
         return NULL;
     }
 
-    // 锟斤拷锟斤拷锟斤拷锟斤拷元锟介（锟剿口★拷IP锟斤拷
+    // 返回端口和 IP 组成的元组
     return Py_BuildValue("is", inst->port, inst->server_ip);
 }
 */
 /*
-// 4. 锟斤拷锟斤拷锟斤拷锟皆ｏ拷raknet.set**(self, **) 锟斤拷 锟斤拷锟斤拷锟斤拷set_port_ip为锟斤拷
+// 4. 设置属性，以 set_port_ip 为例
 static PyObject*
 raknet_set_port_ip(PyObject* self, PyObject* args)
 {
@@ -1607,28 +1607,28 @@ raknet_set_port_ip(PyObject* self, PyObject* args)
     int port;
     char* server_ip;
 
-    // 锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷实锟斤拷锟斤拷锟剿口★拷IP
+    // 解析实例、端口和 IP 参数
     if (!PyArg_ParseTuple(args, "Ois", &py_inst, &port, &server_ip)) {
         return NULL;
     }
 
-    // 锟斤拷取C锟斤拷指锟斤拷
+    // 获取 C++ 指针
     RakNetInstance* inst = (RakNetInstance*)PyCapsule_GetPointer(py_inst, "client");
     if (!inst) {
         PyErr_SetString(PyExc_ValueError, "Invalid RakNet instance");
         return NULL;
     }
 
-    // 锟斤拷锟斤拷锟斤拷锟皆ｏ拷注锟斤拷锟街凤拷锟斤拷锟节达拷锟斤拷锟斤拷锟?
+    // 更新属性，注意字符串内存管理
     inst->port = port;
-    free(inst->server_ip);          // 锟酵放撅拷IP
-    inst->server_ip = strdup(server_ip);  // 锟斤拷锟斤拷锟斤拷IP
+    free(inst->server_ip);          // 释放旧 IP
+    inst->server_ip = strdup(server_ip);  // 复制新 IP
 
     Py_RETURN_NONE;
 }
 */
 /*
-// 5. 锟斤拷锟斤拷实锟斤拷锟斤拷raknet.delete(self)
+// 5. 销毁实例
 static PyObject*
 raknet_delete(PyObject* self, PyObject* args)
 {
@@ -1637,19 +1637,19 @@ raknet_delete(PyObject* self, PyObject* args)
         return NULL;
     }
 
-    // 锟斤拷取C锟斤拷指锟斤拷
+    // 获取 C++ 指针
     RakNetInstance* inst = (RakNetInstance*)PyCapsule_GetPointer(py_inst, "client");
     if (!inst) {
         PyErr_SetString(PyExc_ValueError, "Invalid RakNet instance");
         return NULL;
     }
 
-    // 锟酵凤拷C锟结构锟斤拷锟节诧拷锟斤拷源
+    // 释放 C++ 对象内部资源
     free(inst->server_ip);
-    // 锟酵放结构锟藉本锟斤拷
+    // 释放结构体本身
     free(inst);
 
-    // 锟斤拷锟絇yCObject锟斤拷指锟诫（锟斤拷锟斤拷锟截革拷锟酵放ｏ拷
+    // 清空 capsule 指针，避免重复释放
     PyCapsule_SetPointer(py_inst, NULL);
 
     Py_RETURN_NONE;
@@ -1661,12 +1661,12 @@ disconnect(PyObject* self, PyObject* args)
 {
     PyObject* py_inst;
 
-    // 锟斤拷锟斤拷锟斤拷锟斤拷锟斤拷实锟斤拷锟斤拷锟剿口★拷IP
+    // 解析客户端实例
     if (!PyArg_ParseTuple(args, "O", &py_inst)) {
         return NULL;
     }
 
-    // 锟斤拷取C锟斤拷指锟斤拷
+    // 获取 C++ 指针
     ClientInstance* inst = (ClientInstance*)PyCapsule_GetPointer(py_inst, "client");
     if (!inst) {
         PyErr_SetString(PyExc_ValueError, "Invalid RakNet instance");
@@ -1711,7 +1711,7 @@ startUp(PyObject* self, PyObject* args)
         return NULL;
     }
 
-    // 锟斤拷 锟斤拷锟斤拷锟斤拷:锟斤拷 Login 锟斤拷 startUp
+    // 先登录，再使用登录会话启动客户端
     LoginSession session = LoginAuth::Login(Pair, ConfigLoader::SkinData);
     if (!session.valid()) {
         SetApiError(ApiClientError, "Login failed");
@@ -1729,7 +1729,7 @@ client_delete(PyObject* self, PyObject* args)
         return NULL;
     }
 
-    // 锟斤拷取C锟斤拷指锟斤拷
+    // 获取 C++ 指针
     ClientInstance* inst = (ClientInstance*)PyCapsule_GetPointer(py_inst, "client");
     if (!inst) {
         PyErr_SetString(PyExc_ValueError, "Invalid RakNet instance");
@@ -1738,19 +1738,19 @@ client_delete(PyObject* self, PyObject* args)
     inst->disconnect();
     delete inst;
 
-    // 锟斤拷锟絇yCObject锟斤拷指锟诫（锟斤拷锟斤拷锟截革拷锟酵放ｏ拷
+    // 清空 capsule 指针，避免重复释放
     PyCapsule_SetPointer(py_inst, NULL);
 
     Py_RETURN_NONE;
 }
 
-// 6. 锟斤拷锟斤拷锟叫憋拷锟斤拷映锟斤拷Python锟斤拷锟斤拷锟斤拷锟斤拷C锟斤拷锟斤拷
+// 6. 将 Python 方法名映射到 C++ 函数
 static PyMethodDef RakNetMethods[] = {
     {"get_client",  raknet_get_client, METH_NOARGS, "Create a new Client instance"},
     {"startUp", startUp, METH_VARARGS, ""},
     {"disconnect", disconnect, METH_VARARGS, ""},
     {"delete",      client_delete,      METH_VARARGS, "Destroy Client instance"},
-    {NULL, NULL, 0, NULL}  // 锟斤拷锟斤拷锟斤拷锟?
+    {NULL, NULL, 0, NULL}  // 方法表结束标记
 };
 
 // Module init (Python 3)
@@ -1789,7 +1789,7 @@ public:
         Pair.UserID = UserID;
         Pair.NeteaseServerID = NeteaseServerID;
 
-        // 锟斤拷 锟斤拷 API:一锟斤拷锟斤拷录锟斤拷 LoginSession
+        // 使用登录 API 创建 LoginSession
         LoginSession session = LoginAuth::Login(Pair, ConfigLoader::SkinData);
         if (!session.valid()) {
             LOG(LOG_ERROR, "[ClientInstancePythonWrapper] Login failed");

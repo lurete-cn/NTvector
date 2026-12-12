@@ -178,10 +178,10 @@
 
 #pragma comment(lib, "ws2_32.lib")
 
-#ifndef HAVE_SSIZE_T      // ��� Python �Ѿ����壬������
+#ifndef HAVE_SSIZE_T      // 如果 Python 已经定义该类型，则跳过
 #define HAVE_SSIZE_T
 #endif
-using _ssize_t = long; // �� long������ Python ����һ��
+using _ssize_t = long; // 使用 long，与 Python 的定义保持一致
 
 
 #ifdef _WIN64

@@ -26,16 +26,16 @@ static PyObject* find_file(PyObject* self, PyObject* args) {
 	std::string full_path;
 
 	if (pt.data() && pt.data()[0] != '\0') {
-		// ����ṩ��·������·�����ļ������
+		// 如果提供了路径，则拼接路径和文件名
 		full_path = pt;
 
-		// ȷ��·���Էָ�����β
+		// 确保路径以分隔符结尾
 		
 
 		full_path += fm;
 	}
 	else {
-		// ���û���ṩ·����ֱ��ʹ���ļ���
+		// 没有提供路径时直接使用文件名
 		full_path = fm;
 	}
 	Logger::getInstance().log(LOG_INFO, "[FOP] find_file: " + pt + " filename: " + fm);
@@ -66,10 +66,10 @@ static PyObject* get_file(PyObject* self, PyObject* args) {
 	std::string full_path;
 
 	if (pt.data() && pt.data()[0] != '\0') {
-		// ����ṩ��·������·�����ļ������
+		// 如果提供了路径，则拼接路径和文件名
 
 		full_path = pt;
-		// ȷ��·���Էָ�����β
+		// 确保路径以分隔符结尾
 		//if (full_path.back() != '/' && full_path.back() != '\\') {
 		//	full_path += '/';
 		//}
@@ -77,7 +77,7 @@ static PyObject* get_file(PyObject* self, PyObject* args) {
 		full_path += fm;
 	}
 	else {
-		// ���û���ṩ·����ֱ��ʹ���ļ���
+		// 没有提供路径时直接使用文件名
 		full_path = fm;
 	}
 	Logger::getInstance().log(LOG_INFO, "[FOP] find_file: " + pt + " filename: " + fm);
@@ -106,48 +106,48 @@ static PyObject* fop_new_module1(const char* name, PyCodeObject* code, PyObject*
     PyObject* dict = NULL;
     PyObject* result = NULL;
 
-    // 1. �Ȼ�ȡ sys.modules
+    // 1. 获取 sys.modules
     sys_modules = PyImport_GetModuleDict();
     if (!sys_modules) {
         Py_INCREF(Py_None);
         return Py_None;
     }
 
-    // 2. ���ģ���Ƿ��Ѵ���
+    // 2. 检查模块是否已存在
     module = PyDict_GetItemString(sys_modules, name);
     if (module) {
-        // ģ���Ѵ��ڣ�ֱ�ӷ���
+        // 模块已存在，直接返回
         Py_INCREF(module);
         return module;
     }
 
-    // 3. ������ģ�飨��ͨ�� PyImport_AddModule�������Լ����ӣ�
+    // 3. 创建新模块，随后手动注册到 sys.modules
     module = PyModule_New(name);
     if (!module) {
         Py_INCREF(Py_None);
         return Py_None;
     }
 
-    // 4. ���ӵ� sys.modules���ؼ�����ִ�д���ǰ���ӣ�
+    // 4. 执行模块代码前将模块加入 sys.modules
     if (PyDict_SetItemString(sys_modules, name, module) < 0) {
         Py_DECREF(module);
         Py_INCREF(Py_None);
         return Py_None;
     }
 
-    // 5. ��ȡģ���ֵ�
+    // 5. 获取模块字典
     dict = PyModule_GetDict(module);
 
-    // 6. ���� __builtins__
+    // 6. 设置 __builtins__
     PyObject* builtins = PyEval_GetBuiltins();
     if (builtins) {
         PyDict_SetItemString(dict, "__builtins__", builtins);
     }
 
-    // 7. ���ð�·��
+    // 7. 设置包路径
     if (path && path != Py_None) {
         if (PyDict_SetItemString(dict, "__path__", path) < 0) {
-            // �������� sys.modules ���Ƴ�ģ��
+            // 发生错误时从 sys.modules 移除模块
             if (sys_modules) {
                 PyDict_DelItemString(sys_modules, name);
             }
@@ -160,7 +160,7 @@ static PyObject* fop_new_module1(const char* name, PyCodeObject* code, PyObject*
     // 8. set __file__ (Py3: code->co_filename is opaque; read the attribute)
     PyObject* filename_obj = PyObject_GetAttrString((PyObject*)code, "co_filename");
     if (PyDict_SetItemString(dict, "__file__", filename_obj) < 0) {
-        // �������� sys.modules ���Ƴ�ģ��
+        // 发生错误时从 sys.modules 移除模块
         if (sys_modules) {
             PyDict_DelItemString(sys_modules, name);
         }
@@ -176,11 +176,11 @@ static PyObject* fop_new_module1(const char* name, PyCodeObject* code, PyObject*
         Py_DECREF(name_obj);
     }
 
-    // 10. ִ�д��� - ģ�� PyImport_ExecCodeModuleEx
-    // ע�⣺����ʹ�� PyEval_EvalCode����ģ���Ѿ��� sys.modules ��
+    // 10. 执行代码，模拟 PyImport_ExecCodeModuleEx
+    // 模块已注册到 sys.modules，这里使用 PyEval_EvalCode
     result = PyEval_EvalCode((PyObject*)code, dict, dict);
     if (!result) {
-        // �������� sys.modules ���Ƴ�ģ��
+        // 发生错误时从 sys.modules 移除模块
         if (sys_modules) {
             PyDict_DelItemString(sys_modules, name);
         }
@@ -190,12 +190,12 @@ static PyObject* fop_new_module1(const char* name, PyCodeObject* code, PyObject*
     }
     Py_DECREF(result);
 
-    // 11. ���»�ȡģ�飨���ܱ��滻��
+    // 11. 重新获取模块，因为执行过程中可能被替换
     module = PyDict_GetItemString(sys_modules, name);
     if (!module) {
         PyErr_Format(PyExc_ImportError,
             "Loaded module %s not found in sys.modules", name);
-        // �������� sys.modules ���Ƴ�ģ��
+        // 发生错误时从 sys.modules 移除模块
         if (sys_modules) {
             PyDict_DelItemString(sys_modules, name);
         }
@@ -266,17 +266,17 @@ static PyObject* reload_mcp(PyObject* self, PyObject* args) {
 
 	std::string mcp(fullname, length);
 
-	// 1. ����Ƿ��Ѿ����ع����MCP
+	// 1. 检查是否已经加载该 MCP
 	auto it = PythonRuntime::mod_file_system_map.find(mcp.c_str());
 	if (it == PythonRuntime::mod_file_system_map.end()) {
 		Logger::getInstance().log(LOG_WARN, std::string() + "[MCP] MCP file not found in map: " + mcp);
 		Py_RETURN_FALSE;
 	}
 
-	// 2. �Ƴ��ɵ� MCPFileSystem
+	// 2. 移除旧的 MCPFileSystem
 	PythonRuntime::mod_file_system_map.erase(it);
 
-	// 3. ���´��� MCPFileSystem
+	// 3. 重新创建 MCPFileSystem
 	MCPFileSystem PublicMCP(mcp.c_str());
 	PythonRuntime::mod_file_system_map.insert({ mcp.c_str(), PublicMCP });
 

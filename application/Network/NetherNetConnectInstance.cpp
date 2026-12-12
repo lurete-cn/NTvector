@@ -6,7 +6,7 @@ NetherNetConnectInstance::NetherNetConnectInstance(
     std::string host_nethernet_id, std::string from_nethernet_id,
     std::string md5_token_b64, std::string signaling_ip, int signaling_port,
     uint32_t user_id, EVP_PKEY* ec_key, ClientInstance* instance)
-    // ���� ctor: �ÿ� ip/port,��Ϊ����·��������ͨ ip/port
+    // 使用空 IP 和端口调用基类构造函数；该连接不使用普通 IP/端口
     : ConnectInstance(std::move(chain), std::move(skindata), "", 0, ec_key, instance),
     m_host_nethernet_id(std::move(host_nethernet_id)),
     m_from_nethernet_id(std::move(from_nethernet_id)),
@@ -28,7 +28,7 @@ void NetherNetConnectInstance::Connect() {
 
     m_nethernet_ctx = TanLobbyGameCtx::create(Params::disout);
 
-    // ע��ص�: DC �յ��� -> ι������ HandlePakcet
+    // 注册回调，将 DataChannel 收到的数据交给基类 HandlePakcet
     m_nethernet_ctx->setOnDataChannelMessage([this](const std::vector<uint8_t>& data) {
         this->onDataChannelMessage(data);
         });
@@ -37,7 +37,7 @@ void NetherNetConnectInstance::Connect() {
         LOG(LOG_NETWORK, "[NetherNet] DataChannel opened, ready to send");
         m_dc_opened = true;
 
-        // �� RakNet ·���� ID_CONNECTION_REQUEST_ACCEPTED һ���ĳ�ʼ��
+        // 执行与 RakNet 的 ID_CONNECTION_REQUEST_ACCEPTED 路径相同的初始化
         RequestNetworkSettings r;
         r.ProtocolVersion = MinecraftBedrockProtocolVersion;
         WritePacket(r);
@@ -47,7 +47,7 @@ void NetherNetConnectInstance::Connect() {
         m_host_nethernet_id, m_from_nethernet_id,
         m_md5_token_b64, m_signaling_ip, m_signaling_port, m_user_id);
 
-    // �����߳�
+    // 启动线程
     m_send_thread_nn = std::thread(&NetherNetConnectInstance::sendThread, this);
     m_send_thread_nn.detach();
 }
@@ -55,7 +55,7 @@ void NetherNetConnectInstance::Connect() {
 void NetherNetConnectInstance::Disconnect() {
     m_is_disconnect = true;
     if (m_nethernet_ctx) {
-        m_nethernet_ctx->shutdown();   // �� TanLobbyGameCtx ����Ҫ���������
+        m_nethernet_ctx->shutdown();   // 通知 TanLobbyGameCtx 关闭连接
         m_nethernet_ctx.reset();
     }
 }

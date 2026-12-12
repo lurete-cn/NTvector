@@ -3,7 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "utility.h"  // ����ͷ�ļ�
+#include "utility.h"  // 包含头文件
 #include "Logger.h"
 #include "EasyUtils.cpp"
 PyObject* decrypt_with_tail(PyObject* self, PyObject* args) {
@@ -37,7 +37,7 @@ static PyMethodDef EngineMethods[] = {
     {"decrypt_with_tail", decrypt_with_tail, METH_VARARGS, "decrypt data"},
     {"encrypt_with_tail", encrypt_with_tail, METH_VARARGS, "encrypt data"},
     {"get_encrypt_token", get_encrypt_token, METH_VARARGS, "get http dynamic token"},
-    {NULL, NULL, 0, NULL} // �������
+    {NULL, NULL, 0, NULL} // 方法表结束标记
 };
 
 // Module init (Python 3)

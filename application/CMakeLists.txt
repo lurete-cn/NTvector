@@ -157,8 +157,7 @@ endif()
 
 # MSVC 特定编译选项
 if(MSVC)
-    # The project sources are UTF-8 (verified: 1135/1147 source files are valid
-    # UTF-8). Without /utf-8, MSVC decodes BOM-less sources using the system ANSI
+    # The project sources are UTF-8. Without /utf-8, MSVC decodes BOM-less sources using the system ANSI
     # codepage (936 here), which desynchronises multi-byte sequences and corrupts
     # the token stream -- producing a cascade of bogus C2059/C2334 syntax errors
     # in system and third-party headers.

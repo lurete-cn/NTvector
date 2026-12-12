@@ -25,7 +25,7 @@ MCPFileSystem::MCPFileSystem(const char* filename)
 }
 
 void MCPFileSystem::_Init(const char* filename) {
-    // ��MCP�ļ�
+    // 打开 MCP 文件
     this->m_fp = fopen(filename, "rb");
     if (!this->m_fp) {
         printf("Failed to open file: %s\n", filename);
@@ -35,7 +35,7 @@ void MCPFileSystem::_Init(const char* filename) {
         }
         return;
     }
-    // ��ȡ�ļ�ͷ
+    // 读取文件头
     MCPHeader header;
     if (fread(&header, 0x18, 1, this->m_fp) != 1 || header.signature != 0x4B50434D) { // "MCPK"
         puts("Invalid file format!");
@@ -45,22 +45,22 @@ void MCPFileSystem::_Init(const char* filename) {
         }
     }
 
-    // ����ͷ����Ϣ
+    // 保存文件头信息
     this->m_timestamp = header.timestamp;
     this->m_dir_table_offset = header.dir_table_offset;
     this->m_file_table_offset = header.file_table_offset;
     this->m_stream_offset = header.stream_offset;
 
-    // ��λ��Ŀ¼������ȡ
+    // 定位并读取目录表
     fseek(this->m_fp, this->m_dir_table_offset, SEEK_SET);
 
-    // ����Ŀ¼����Ŀ���� (�ļ���ƫ�� - Ŀ¼��ƫ��) / 12 (ÿ��DirectoryEntry 12�ֽ�)
+    // 目录项数量 = (文件表偏移 - 目录表偏移) / 12，每项占 12 字节
     size_t dir_entry_count = (this->m_file_table_offset - this->m_dir_table_offset) / sizeof(DirectoryEntry);
 
-    // ����Ŀ¼��vector��С
+    // 调整目录表 vector 大小
     this->m_dir_table.resize(dir_entry_count);
 
-    // ��ȡ����Ŀ¼�����ڴ�
+    // 将整个目录表读入内存
     fread(this->m_dir_table.data(),
         sizeof(DirectoryEntry),
         this->m_dir_table.size(),
@@ -84,8 +84,8 @@ void MCPFileSystem::_Init(const char* filename) {
 }
 void MCPFileSystem::CloseFile(const MCPFile* file) {
     if (file) {
-        // ����scalar deleting destructor
-        // ʵ���Ͼ����ֶ�ִ�������߼�
+        // 模拟 scalar deleting destructor
+        // 手动执行析构逻辑
         char* m_buf = file->m_buf;
         if (m_buf) {
             operator delete(m_buf);
@@ -94,12 +94,12 @@ void MCPFileSystem::CloseFile(const MCPFile* file) {
     }
 }
 bool MCPFileSystem::_PrepareFileEntries(int dir_id) {
-    // 1. ��m_file_table�д���Ŀ¼��Ŀ����������ڣ�
+    // 在 m_file_table 中创建目录项（如果尚不存在）
     std::pair<std::map<int, std::vector<FileEntry>>::iterator, bool> result;
     result = m_file_table.insert(std::make_pair(dir_id, std::vector<FileEntry>()));
 
     if (!result.second) {
-        // Ŀ¼�Ѿ����ڣ�ֱ�ӷ��سɹ�
+        // 目录已经存在，直接返回成功
         return true;
     }
 
@@ -120,15 +120,15 @@ bool MCPFileSystem::_PrepareFileEntries(int dir_id) {
 
 
 
-    // 3. ��λ���ļ������򲢶�ȡ�ļ���Ŀ
+    // 定位到文件表并读取文件条目
     uint32_t file_table_pos = m_file_table_offset + dir_iter.offset;
     fseek(m_fp, file_table_pos, SEEK_SET);
 
-    // 4. ����vector��С�����������ļ���Ŀ
+    // 调整 vector 大小以容纳所有文件条目
     std::vector<FileEntry>& file_entries = iter->second;
     file_entries.resize(dir_iter.count);
 
-    // 5. ��ȡ�ļ���Ŀ����
+    // 读取文件条目数据
     fread(file_entries.data(), sizeof(FileEntry), dir_iter.count, m_fp);
 
     std::sort(file_entries.begin(), file_entries.end(),
@@ -140,21 +140,21 @@ bool MCPFileSystem::_PrepareFileEntries(int dir_id) {
 }
 
 const std::vector<uint8_t> MCPFileSystem::Open(const char* filename) {
-    // 1. ����·�����ļ���
+    // 分离路径和文件名
     const char* slash_pos = strrchr(filename, '/');
     const char* pure_filename = filename;
-    int dir_hash = 0;  // 0��ʾ��Ŀ¼
+    int dir_hash = 0;  // 0 表示根目录
 
     if (slash_pos) {
-        // ����Ŀ¼���ֵĹ�ϣ
+        // 计算目录部分的哈希
         dir_hash = NeoXHash::StringIDLegacy(filename, slash_pos - filename);
         pure_filename = slash_pos + 1;
     }
 
-    // 2. �ں�����в���Ŀ¼�ڵ�
+    // 在哈希表中查找目录节点
     auto dir_iter = m_file_table.find(dir_hash);
     if (dir_iter == m_file_table.end()) {
-        // Ŀ¼δ���أ���̬����
+        // 目录尚未加载，动态加载
         if (!_PrepareFileEntries(dir_hash)) {
             return std::vector<uint8_t>();
         }
@@ -164,7 +164,7 @@ const std::vector<uint8_t> MCPFileSystem::Open(const char* filename) {
         }
     }
 
-    // 3. �����ļ����Ĺ�ϣ
+    // 计算文件名的哈希
     int file_hash = NeoXHash::StringIDLegacy(pure_filename, strlen(pure_filename));
     // 二分查找文件
     std::vector<FileEntry>& file_list = dir_iter->second;
@@ -181,13 +181,13 @@ const std::vector<uint8_t> MCPFileSystem::Open(const char* filename) {
     const FileEntry& first = *file_it;
     
 
-    // 5. ����MCPFile����
+    // 创建 MCPFile 对象
     std::vector<uint8_t> file;
 
-    // 6. ���仺��������ȡ�ļ�����
+    // 分配缓冲区并读取文件内容
     file.resize(first.length);
 
-    // 7. ��NPK����ȡ����
+    // 从 NPK 中提取数据
     fseek(m_fp, first.offset + m_stream_offset, SEEK_SET);
     fread(file.data(), 1, first.length, m_fp);
 

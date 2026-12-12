@@ -31,7 +31,7 @@ static PyMethodDef EngineMethods[] = {
     {"get_patch_version", getpatchversion, METH_VARARGS, "get patch version"},
     {"get_uid", getuid, METH_VARARGS, "get login uid"},
     {"get_name", getplayername, METH_VARARGS, "get player name"},
-    {NULL, NULL, 0, NULL} // �������
+    {NULL, NULL, 0, NULL} // 方法表结束标记
 };
 
 // Module init (Python 3)

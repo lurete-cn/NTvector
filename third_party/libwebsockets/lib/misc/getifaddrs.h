@@ -10,7 +10,7 @@
 extern "C" {
 #endif
 /*
- * Copyright (c) 2000 Kungliga Tekniska H�gskolan
+ * Copyright (c) 2000 Kungliga Tekniska Högskolan
  * (Royal Institute of Technology, Stockholm, Sweden).
  * All rights reserved.
  *

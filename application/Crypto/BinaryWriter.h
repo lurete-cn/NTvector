@@ -26,39 +26,39 @@ struct Vec3d {
     int z;
 };
 
-// ��Ʒ��ջ�ṹ
+// 物品堆栈结构
 struct ItemStack {
-    int32_t NetworkID = 0;           // ��Ʒ����ID
-    uint16_t Count = 0;              // ����
-    uint32_t MetadataValue = 0;      // ����ֵ/�;�ֵ
-    int32_t BlockRuntimeID = 0;      // ��������ʱID
+    int32_t NetworkID = 0;           // 物品网络 ID
+    uint16_t Count = 0;              // 数量
+    uint32_t MetadataValue = 0;      // 附加值或耐久值
+    int32_t BlockRuntimeID = 0;      // 方块运行时 ID
 
-    // NBT���ݣ�ʹ���ַ�����Variant��ӳ�䣩
+    // NBT 数据：字符串到 Variant 的映射
     std::unordered_map<std::string, std::string> NBTData;
 
-    // ��������
-    std::vector<std::string> CanBePlacedOn;  // ���Է����ڸ÷�����
-    std::vector<std::string> CanBreak;       // �����ƻ��ķ���
+    // 放置和破坏限制
+    std::vector<std::string> CanBePlacedOn;  // 可放置于这些方块上
+    std::vector<std::string> CanBreak;       // 可破坏的方块
 
-    // Ĭ�Ϲ��캯��
+    // 默认构造函数
     ItemStack() = default;
 
-    // ����Ƿ��ǿ�����Ʒ
+    // 检查是否为空物品
     bool IsAir() const {
         return NetworkID == 0 || NetworkID == -1;
     }
 };
 
-// ��Ʒʵ���ṹ
+// 物品实例结构
 struct ItemInstance {
     ItemStack Stack;
-    int32_t StackNetworkID = 0;      // ��ջ����ID������ͬ����
-    bool HasNetworkID = false;       // �Ƿ�������ID
+    int32_t StackNetworkID = 0;      // 堆栈网络 ID，用于同步
+    bool HasNetworkID = false;       // 是否具有网络 ID
 
-    // Ĭ�Ϲ��캯��
+    // 默认构造函数
     ItemInstance() = default;
 
-    // ����Ƿ��ǿ�����Ʒ
+    // 检查是否为空物品
     bool IsAir() const {
         return Stack.IsAir();
     }
@@ -67,40 +67,40 @@ struct ItemInstance {
 
 
 
-// ������Ľṹ�嶨��
+// 网络数据结构定义
 struct EntityMetadataBasic {
-    // ��ֵ����Ŀ
+    // 键值对条目
     struct Entry {
         uint32_t key;
         uint32_t type;
-        std::vector<uint8_t> value;  // ԭʼ�ֽ�����
+        std::vector<uint8_t> value;  // 原始字节数据
     };
 
-    // ������Ŀ
+    // 条目数量
     std::vector<Entry> entries;
 };
 
 class BinaryWriter {
 public:
-    // ���캯����Ĭ�ϳ�ʼ����Ϊ256�ֽ�
+    // 构造函数，默认初始容量为 256 字节
     explicit BinaryWriter(size_t initialCapacity = 256);
 
-    // ��������
+    // 析构函数
     ~BinaryWriter();
 
-    // ��ֹ��������Ϳ�����ֵ
+    // 禁止复制构造和复制赋值
     BinaryWriter(const BinaryWriter&) = delete;
     BinaryWriter& operator=(const BinaryWriter&) = delete;
 
-    // �ƶ����캯��
+    // 移动构造函数
     BinaryWriter(BinaryWriter&& other) noexcept;
 
-    // �ƶ���ֵ�����
+    // 移动赋值运算符
     BinaryWriter& operator=(BinaryWriter&& other) noexcept;
 
     static void WriteVarint(std::vector<unsigned char> &data);
 
-    // д�����ݵ�buffer
+    // 向缓冲区写入数据
     void Write(const void* data, size_t size);
     void WriteInt32(int data);
     void WriteUInt32(unsigned int data);
@@ -130,42 +130,42 @@ public:
     static size_t varint_to_uint(const uint8_t* data, uint64_t* value);
     static size_t calculateVarintSizeFast(int32_t value);
 
-    // ��ȡbuffer�е�����ָ��
+    // 获取缓冲区数据指针
     const uint8_t* data() const;
 
     std::vector<unsigned char> vect();
-    // ��ȡ��ǰ���ݴ�С
+    // 获取当前数据大小
     size_t size() const;
 
-    // ��ȡ��ǰbuffer����
+    // 获取当前缓冲区容量
     size_t capacity() const;
 
-    // ���buffer(���ͷ��ڴ�)
+    // 清空缓冲区，保留内存
     void clear();
 
-    // Ԥ���ռ�
+    // 预留空间
     void reserve(size_t newCapacity);
 
-    // ����buffer��ʵ�ʴ�С
+    // 调整缓冲区实际大小
     void shrinkToFit();
     void WriteFloat(float data);
     void WriteDouble(double data);
-    // ��Ʒ���д�뺯��
+    // 物品数据写入函数
     void WriteStringVector(const std::vector<std::string>& strings);
 
 
-    // д��Varint32�����еı䳤����д�룩
+    // 写入 Varint32（变长整数）
     void WriteVarInt32(int32_t value);
     void WriteVarUInt32(uint32_t value);
     void WriteBool(bool value);
     void WriteByteSlice(const uint8_t* data, size_t size);
     void WriteStringUTF(const std::string& str);
 private:
-    uint8_t* m_buffer;    // ���ݻ�����
-    size_t m_size;        // ��ǰ���ݴ�С
-    size_t m_capacity;    // ��ǰ����������
+    uint8_t* m_buffer;    // 数据缓冲区
+    size_t m_size;        // 当前数据大小
+    size_t m_capacity;    // 当前缓冲区容量
 
-    // �ڲ����ݺ���
+    // 内部扩容函数
     void grow(size_t minCapacity);
 };
 

@@ -7,7 +7,7 @@
 extern "C" {
 #endif
 
-	// ������������
+	// 函数声明
 	void trigger_event(const char* event_name, PyObject* args_array);
 	void trigger_event_with_args(const char* event_name, int arg_count, ...);
 

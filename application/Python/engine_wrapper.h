@@ -19,11 +19,11 @@ class PythonEventEngine {
 private:
 
 public:
-    // ���캯��
+    // 构造函数
     PythonEventEngine() {
     }
 
-    // �����޲����¼�
+    // 触发无参数事件
     void triggerEvent(const std::string& event_name) {
         Logger::getInstance().log(LOG_INFO, std::string() + "[Engine] Event Trigger: " + event_name);
         PyGILState_STATE gstate = PyGILState_Ensure();
@@ -35,7 +35,7 @@ public:
         PyGILState_Release(gstate);
     }
 
-    // ������Python����������¼�
+    // 触发携带单个 Python 参数的事件
     void triggerEvent(const std::string& event_name, PyObject* args_array) {
         Logger::getInstance().log(LOG_INFO, std::string() + "[Engine] Event Trigger: " + event_name);
         PyGILState_STATE gstate = PyGILState_Ensure();
@@ -43,14 +43,14 @@ public:
         PyGILState_Release(gstate);
     }
 
-    // ���������Python����������¼�
+    // 触发携带多个 Python 参数的事件
     void triggerEvent(const std::string& event_name, const std::vector<PyObject*>& args) {
         Logger::getInstance().log(LOG_INFO, std::string() + "[Engine] Event Trigger: " + event_name);
         PyGILState_STATE gstate = PyGILState_Ensure();
 
         PyObject* args_list = PyList_New(args.size());
         for (size_t i = 0; i < args.size(); i++) {
-            Py_INCREF(args[i]); // �������ü���
+            Py_INCREF(args[i]); // 增加引用计数
             PyList_SetItem(args_list, i, args[i]);
         }
 
@@ -60,7 +60,7 @@ public:
         PyGILState_Release(gstate);
     }
 
-    // ��������ʼֵ�б��������¼�
+    // 通过初始化列表传递事件参数
     void triggerEvent(const std::string& event_name, std::initializer_list<PyObject*> args) {
         Logger::getInstance().log(LOG_INFO, std::string() + "[Engine] Event Trigger: " + event_name);
         PyGILState_STATE gstate = PyGILState_Ensure();
@@ -68,7 +68,7 @@ public:
         PyObject* args_list = PyList_New(args.size());
         size_t i = 0;
         for (auto arg : args) {
-            Py_INCREF(arg); // �������ü���
+            Py_INCREF(arg); // 增加引用计数
             PyList_SetItem(args_list, i++, arg);
         }
 
@@ -78,7 +78,7 @@ public:
        PyGILState_Release(gstate);
     }
 
-    // ģ�庯�����Զ�ת��C++����ΪPython����
+    // 模板函数：自动将 C++ 类型转换为 Python 对象
     template<typename... Args>
     void trigger(const std::string& event_name, Args&&... args) {
         Logger::getInstance().log(LOG_INFO, std::string() + "[Engine] Event Trigger: " + event_name);
@@ -122,12 +122,12 @@ public:
     }
 
 private:
-    // �ݹ���ֹ����
+    // 递归终止函数
     void addArgumentsToList(PyObject* list, int index) {
-        // �ݹ���ֹ
+        // 终止递归
     }
 
-    // �ݹ����Ӳ������б�
+    // 递归添加参数到列表
     template<typename T, typename... Rest>
     void addArgumentsToList(PyObject* list, int index, T&& value, Rest&&... rest) {
         PyObject* py_obj = convertToPythonObject(std::forward<T>(value));
@@ -135,7 +135,7 @@ private:
         addArgumentsToList(list, index + 1, std::forward<Rest>(rest)...);
     }
 
-    // ����ת������
+    // 类型转换函数
     PyObject* convertToPythonObject(int value) {
         return PyLong_FromLong(value);
     }
@@ -153,45 +153,45 @@ private:
     }
     PyObject* convertToPythonObject(std::vector<std::string>& value) {
 
-        // 1. ����һ���յ�Python2.7 list������������Ҫ���صĶ���
+        // 1. 创建空的 Python 列表，用于保存返回值
         PyObject* py_list = PyList_New(0);
         if (py_list == NULL) {
-            // ����ʧ�ܣ��׳�Python�쳣���ڴ治��ȣ������ؿ�ָ��
+            // 创建失败时保留 Python 异常并返回空指针
             PyErr_SetString(PyExc_MemoryError, "Failed to create Python list");
             return NULL;
         }
 
-        // 2. ����C++��std::vector<std::string>���������Ԫ��ת��+���ӵ�Python list
+        // 2. 遍历 C++ vector，将每个字符串转换并追加到列表
         for (std::vector<std::string>::const_iterator it = value.begin();
             it != value.end(); ++it)
         {
-            // 2.1 ��C++ std::string ת Python2.7 str����
-            // PyString_FromString ��Python2.7ר��API��ר��ת const char* -> Python str
+            // 2.1 将 C++ std::string 转换为 Python 字符串
+            // 使用字符串转换接口创建 Python 对象
             PyObject* py_str = PyTextFromUtf8(it->c_str());
             if (py_str == NULL) {
-                // �ַ���ת��ʧ�ܣ��ͷ��Ѵ�����Python���󣬷�ֹ�ڴ�й©
+                // 转换失败时释放列表，避免内存泄漏
                 Py_DECREF(py_list);
                 PyErr_SetString(PyExc_TypeError, "Failed to convert C++ string to Python str");
                 return NULL;
             }
 
-            // 2.2 ��ת�����Python str ���ӵ�Python list��ĩβ
-            // PyList_Append ��Python2.7 API����listβ��׷��Ԫ��
+            // 2.2 将 Python 字符串追加到列表末尾
+            // PyList_Append 在列表尾部追加元素
             int ret = PyList_Append(py_list, py_str);
             if (ret != 0) {
-                // ׷��ʧ�ܣ��ͷ������Ѵ�������
+                // 追加失败时释放已创建的对象
                 Py_DECREF(py_str);
                 Py_DECREF(py_list);
                 PyErr_SetString(PyExc_RuntimeError, "Failed to append element to Python list");
                 return NULL;
             }
 
-            // 2.3 �ؼ����ͷ�Python�ַ��������ü����������ڴ�й©
-            // Python2.7�����ü������ƣ�py_str�Ѿ���list���У������ֶ���1
+            // 2.3 释放当前字符串的局部引用，避免内存泄漏
+            // 列表已持有字符串引用，这里释放局部引用
             Py_DECREF(py_str);
         }
 
-        // 3. ת����ɣ�����Python list�����ⲿ��ֱ����Python�����Ϊԭ��list��
+        // 3. 返回转换后的 Python 列表
         return py_list;
     }
 
@@ -211,7 +211,7 @@ private:
         return PyBool_FromLong(value ? 1 : 0);
     }
 
-    // ����Python����ֱ�Ӵ��ݣ�
+    // 已有的 Python 对象直接传递
     PyObject* convertToPythonObject(PyObject* value) {
         Py_INCREF(value);
         return value;

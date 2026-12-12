@@ -6,7 +6,7 @@
 extern "C" {
 #endif
 
-	// Pythonģ���ʼ������
+	// Python 模块初始化函数
 	//PyMODINIT_FUNC initengine(void);
 	PyMODINIT_FUNC PyInit_setting(void);
 

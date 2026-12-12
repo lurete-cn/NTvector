@@ -2,7 +2,7 @@
 #include "PythonUtils.h"
 
 PyCodeObject* PythonUtils::ReadMarshalCodeObject(char* code, int length)
-{// ����.pyc�ļ�ͷ
+{// 跳过 .pyc 文件头
     if (length < 8) {
         PyErr_SetString(PyExc_ValueError, "Invalid .pyc file: too short");
         return NULL;
@@ -11,18 +11,18 @@ PyCodeObject* PythonUtils::ReadMarshalCodeObject(char* code, int length)
     const char* marshaled_data = code;
     Py_ssize_t marshaled_length = length;
 
-    // ʹ��FILE*�����ַ����ӿ�
-    // ��������ʹ���ַ����ӿڣ���Ҫģ��һ���ļ�����
+    // 使用 FILE* 而不是字符串接口
+    // 模拟文件对象以读取字节码
 
     PyObject* string_obj = PyBytes_FromStringAndSize(marshaled_data, marshaled_length);
     if (!string_obj) {
         return NULL;
     }
 
-    // ʹ��PyMarshal_ReadObjectFromString��������ã�
-    // ������Python 2.7�п�����Ҫʹ����������
+    // 使用 PyMarshal_ReadObjectFromString 从内存读取
+    // Python 2.7 中可能需要不同的接口
 
-    // ���˵�Python����
+    // 返回 Python 对象
     PyObject* marshal_module = PyImport_ImportModule("marshal");
     if (!marshal_module) {
         Py_DECREF(string_obj);

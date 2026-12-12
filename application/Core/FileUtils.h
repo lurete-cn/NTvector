@@ -24,16 +24,16 @@ class FileUtils
 {
 public:
     static std::vector<char> readFileBinary(const std::string& filePath) {
-        std::ifstream file(filePath, std::ios::binary | std::ios::ate); // ���ļ�����λ��ĩβ
+        std::ifstream file(filePath, std::ios::binary | std::ios::ate); // 以二进制方式打开文件并定位到末尾
         if (!file.is_open()) {
             throw std::runtime_error("Failed to open file: " + filePath);
         }
 
-        // ��ȡ�ļ���С
+        // 获取文件大小
         std::streamsize size = file.tellg();
-        file.seekg(0, std::ios::beg); // �ص��ļ���ͷ
+        file.seekg(0, std::ios::beg); // 回到文件开头
 
-        // ��ȡ�����ļ��� vector
+        // 将整个文件读入 vector
         std::vector<char> buffer(size);
         if (!file.read(buffer.data(), size)) {
             throw std::runtime_error("Failed to read file: " + filePath);
@@ -48,7 +48,7 @@ public:
             return std::string(buffer);
         }
         else {
-            return ""; // ���ؿ��ַ�����ʾʧ��
+            return ""; // 返回空字符串表示失败
         }
     }
     static std::string FileConetnt(const std::string& filePath) {
@@ -58,27 +58,27 @@ public:
             return string();
         }
 
-        // һ���Զ�ȡ�����ļ����ַ���
+        // 一次性读取整个文件为字符串
         std::string content((std::istreambuf_iterator<char>(file)),
             std::istreambuf_iterator<char>());
         return content;
     }
     static std::vector<uint8_t> readFileToBinary(const std::string& filePath) {
-        // �Զ�����ģʽ���ļ�
+        // 以二进制模式打开文件
         std::ifstream file(filePath, std::ios::binary | std::ios::ate);
 
         if (!file.is_open()) {
             return std::vector<uint8_t>();
         }
 
-        // ��ȡ�ļ���С
+        // 获取文件大小
         std::streamsize size = file.tellg();
         file.seekg(0, std::ios::beg);
 
-        // �����㹻���vector���洢�ļ�����
+        // 分配足够的 vector 空间以存储文件内容
         std::vector<uint8_t> buffer(size);
 
-        // ��ȡ�����ļ���vector��
+        // 将整个文件读入 vector
         if (!file.read(reinterpret_cast<char*>(buffer.data()), size)) {
             return std::vector<uint8_t>();
         }
@@ -89,39 +89,39 @@ public:
         return safeFileCheck(filename);
     }
     static bool safeFileCheck(const std::string& filename) {
-        // ����ļ����Ƿ���Ч
+        // 检查文件名是否有效
         if (filename.empty()) {
-            //std::cerr << "����: �ļ���Ϊ��" << std::endl;
+            // std::cerr << "错误：文件名为空" << std::endl;
             return false;
         }
 
-        // ����ļ�������
-        if (filename.length() > 260) { // Windows·������
-            //std::cerr << "����: �ļ�������" << std::endl;
+        // 检查文件名长度
+        if (filename.length() > 260) { // Windows 路径长度限制
+            // std::cerr << "错误：文件名过长" << std::endl;
             return false;
         }
 
-        // ���Ƿ��ַ�
+        // 检查非法字符
         if (filename.find("..") != std::string::npos ||
             filename.find("//") != std::string::npos) {
-            //std::cerr << "����: �ļ��������Ƿ��ַ�" << std::endl;
+            // std::cerr << "错误：文件名包含非法字符" << std::endl;
             return false;
         }
 
         try {
             std::ifstream file(filename);
             if (!file.is_open()) {
-                // �������������
+                // 处理文件访问错误
                 if (errno == ENOENT) {
-                    // �ļ������� - �����������
+                    // 文件不存在，允许创建
                     return false;
                 }
                 else if (errno == EACCES) {
-                    //std::cerr << "����: �ļ����ڵ��޷���Ȩ��" << std::endl;
-                    return true; // �ļ����ڵ��޷�����
+                    // std::cerr << "错误：无权访问文件" << std::endl;
+                    return true; // 文件存在但无法访问
                 }
                 else {
-                    //std::cerr << "����: �ļ����ʱ����δ֪����" << std::endl;
+                    // std::cerr << "错误：检查文件时发生未知错误" << std::endl;
                     return false;
                 }
             }
@@ -131,11 +131,11 @@ public:
 
         }
         catch (const std::exception& e) {
-            //std::cerr << "�쳣: " << e.what() << std::endl;
+            // std::cerr << "异常：" << e.what() << std::endl;
             return false;
         }
         catch (...) {
-            //std::cerr << "δ֪�쳣" << std::endl;
+            // std::cerr << "未知异常" << std::endl;
             return false;
         }
     }

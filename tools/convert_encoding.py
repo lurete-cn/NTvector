@@ -1,115 +1,117 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-convert_encoding.py - 批量将 GBK(GB2312) 源码文件转换为 UTF-8(带 BOM)。
+"""检查源码和文档编码，或将已知旧编码转换为 UTF-8。
 
-为什么带 BOM：
-  项目用 MSVC 编译且 CMake 未开启 /utf-8，MSVC 默认按系统 ANSI 代码页(中文系统=GBK)
-  读取源码。UTF-8 文件加 BOM 后 MSVC/GCC/Clang 都会自动按 UTF-8 解析，
-  这样源码里的中文字符串字面量在运行时才不会变成乱码。
+默认输出无 BOM 的 UTF-8；MSVC 构建已启用 /utf-8。
+转码无法恢复已经丢失的字符，此类文本仅报告，需查历史或人工修复。
 
 用法：
-  python tools/convert_encoding.py                 # 转换默认范围
-  python tools/convert_encoding.py --dry-run       # 只报告，不写文件
-  python tools/convert_encoding.py --no-bom        # 输出无 BOM 的 UTF-8(需配合 /utf-8)
-  python tools/convert_encoding.py --root xxx      # 追加自定义扫描根目录(可多次)
+  python tools/convert_encoding.py --check
+  python tools/convert_encoding.py --dry-run
+  python tools/convert_encoding.py --source-encoding gb18030
+  python tools/convert_encoding.py --root other_sources
+  python tools/convert_encoding.py --bom  # 兼容需要 BOM 的旧工具
 
-检测逻辑（整文件读取，避免截断多字节字符）：
-  1. 有 UTF-8/UTF-16 BOM          -> 已处理，跳过
-  2. 严格 UTF-8 可解码            -> 已是 UTF-8(或纯 ASCII)，跳过
-  3. 严格 GB18030 可解码          -> GBK 系，转换
-  4. 其它                          -> 无法识别，跳过并报告
+默认不扫描第三方依赖和构建产物。西文旧文件应显式指定 cp1252，
+不要把所有非 UTF-8 文件都假定为 GBK。
 """
 import argparse
+import codecs
 import os
+from pathlib import Path
 import sys
 
-TEXT_EXT = (".h", ".hpp", ".c", ".cc", ".cpp", ".md", ".txt", ".rc", ".json", ".cmake", ".py")
+TEXT_EXT = {'.h', '.hpp', '.hxx', '.c', '.cc', '.cpp', '.cxx', '.md',
+            '.rst', '.txt', '.rc', '.json', '.cmake', '.py', '.pyi',
+            '.yaml', '.yml', '.toml', '.ini', '.cfg', '.sh', '.ps1'}
+DEFAULT_ROOTS = ['application', 'docs', 'tools']
+DEFAULT_FILES = ['CMakeLists.txt', 'CMakeSettings.json', 'README.md', 'LICENSE',
+                 '.gitignore', '.gitattributes', '.editorconfig']
+EXCLUDED_DIRS = {'include', 'third_party', 'build', '.git', '__pycache__'}
+# 使用转义，避免检查器自己的源码被识别为损坏文本。
+DAMAGE_MARKERS = ('\ufffd', '\u951f\u65a4\u62f7')
 
-# 默认扫描根目录（第三方的 include/ 与 third_party/ 不转换）
-DEFAULT_ROOTS = ["application", "docs"]
-DEFAULT_FILES = ["CMakeLists.txt", "CMakeSettings.json", ".gitignore"]
 
-
-def detect_encoding(path):
-    """返回 ('utf8-bom'|'utf16'|'utf8'|'gbk'|'other', raw_bytes)"""
-    with open(path, "rb") as f:
-        raw = f.read()
-    if raw.startswith(b"\xef\xbb\xbf"):
-        return "utf8-bom", raw
-    if raw.startswith(b"\xff\xfe") or raw.startswith(b"\xfe\xff"):
-        return "utf16", raw
+def detect_encoding(path, source_encoding='gb18030'):
+    """严格解码，返回 (编码名或 'other', 原始字节)。"""
+    raw = Path(path).read_bytes()
+    if raw.startswith((codecs.BOM_UTF32_LE, codecs.BOM_UTF32_BE)):
+        encoding = 'utf-32'
+    elif raw.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+        encoding = 'utf-16'
+    elif raw.startswith(codecs.BOM_UTF8):
+        encoding = 'utf-8-sig'
+    else:
+        try:
+            raw.decode('utf-8')
+            return 'utf-8', raw
+        except UnicodeDecodeError:
+            encoding = source_encoding
     try:
-        raw.decode("utf-8")
-        return "utf8", raw
+        raw.decode(encoding)
     except UnicodeDecodeError:
-        pass
-    try:
-        raw.decode("gb18030")
-        return "gbk", raw
-    except UnicodeDecodeError:
-        return "other", raw
+        return 'other', raw
+    return encoding, raw
 
 
 def collect_files(roots, extra_files):
-    files = []
+    files = set()
     for root in roots:
         if not os.path.isdir(root):
-            print(f"  [skip] 目录不存在: {root}")
             continue
-        for dp, dn, fn in os.walk(root):
-            parts = dp.replace("\\", "/").split("/")
-            if "include" in parts or "third_party" in parts or "build" in parts or ".git" in parts:
-                continue
-            for name in fn:
-                if name.lower().endswith(TEXT_EXT):
-                    files.append(os.path.join(dp, name))
-    for f in extra_files:
-        if os.path.isfile(f):
-            files.append(f)
-    return sorted(set(files))
+        for directory, dirs, names in os.walk(root):
+            dirs[:] = [d for d in dirs if d not in EXCLUDED_DIRS
+                       and not d.startswith('build-')]
+            for name in names:
+                if Path(name).suffix.lower() in TEXT_EXT:
+                    files.add(os.path.join(directory, name))
+    files.update(p for p in extra_files if os.path.isfile(p))
+    return sorted(files)
 
 
 def main():
-    ap = argparse.ArgumentParser(description="批量转换 GBK 源码到 UTF-8")
-    ap.add_argument("--dry-run", action="store_true", help="只报告不写文件")
-    ap.add_argument("--no-bom", action="store_true", help="输出无 BOM 的 UTF-8（需编译加 /utf-8）")
-    ap.add_argument("--root", action="append", default=[], help="追加扫描目录")
-    args = ap.parse_args()
+    parser = argparse.ArgumentParser(description='检查或转换源码、文档的 UTF-8 编码')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--check', action='store_true', help='只检查；发现问题时返回非零状态')
+    mode.add_argument('--dry-run', action='store_true', help='预览转码，不写入文件')
+    bom = parser.add_mutually_exclusive_group()
+    bom.add_argument('--bom', action='store_true', help='输出带 BOM 的 UTF-8')
+    bom.add_argument('--no-bom', action='store_true', help='输出无 BOM 的 UTF-8（默认）')
+    parser.add_argument('--source-encoding', default='gb18030', help='旧文件原编码（默认 gb18030）')
+    parser.add_argument('--root', action='append', default=[], help='追加扫描目录，可多次指定')
+    args = parser.parse_args()
+    try:
+        codecs.lookup(args.source_encoding)
+    except LookupError:
+        parser.error(f'未知编码：{args.source_encoding}')
 
-    roots = list(DEFAULT_ROOTS) + args.root
-    files = collect_files(roots, DEFAULT_FILES)
-
-    converted, skipped_utf8, skipped_other = [], [], []
+    files = collect_files(DEFAULT_ROOTS + args.root, DEFAULT_FILES)
+    converted = invalid = damaged = 0
     for path in files:
-        enc, raw = detect_encoding(path)
-        if enc == "gbk":
-            text = raw.decode("gb18030")
-            if args.dry_run:
-                converted.append(path)
-                continue
-            if args.no_bom:
-                out = text.encode("utf-8")
-            else:
-                out = b"\xef\xbb\xbf" + text.encode("utf-8")
-            with open(path, "wb") as f:
-                f.write(out)
-            converted.append(path)
-        elif enc in ("utf8", "utf8-bom", "utf16"):
-            skipped_utf8.append(path)
-        else:
-            skipped_other.append(path)
-
-    print(f"== 结果 ==")
-    print(f"已转换 GBK -> UTF-8{'（dry-run，未写入）' if args.dry_run else ''}: {len(converted)}")
-    for p in converted:
-        print(f"  [convert] {p}")
-    print(f"已跳过（UTF-8/UTF-16/ASCII）: {len(skipped_utf8)}")
-    print(f"无法识别编码，跳过: {len(skipped_other)}")
-    for p in skipped_other:
-        print(f"  [unknown] {p}")
-    return 0
+        encoding, raw = detect_encoding(path, args.source_encoding)
+        if encoding == 'other':
+            print(f'[unknown] {path}')
+            invalid += 1
+            continue
+        text = raw.decode(encoding)
+        if any(marker in text for marker in DAMAGE_MARKERS):
+            print(f'[damaged] {path}: 文本已经损坏，需人工修复')
+            damaged += 1
+            continue
+        if args.check:
+            if encoding not in ('utf-8', 'utf-8-sig'):
+                print(f'[non-utf8] {path}: {encoding}')
+                invalid += 1
+            continue
+        output = text.encode('utf-8-sig' if args.bom else 'utf-8')
+        if output != raw:
+            print(f'[convert] {path}: {encoding} -> UTF-8')
+            converted += 1
+            if not args.dry_run:
+                Path(path).write_bytes(output)
+    print(f'扫描 {len(files)} 个文件，转换 {converted}，编码问题 {invalid}，损坏文本 {damaged}')
+    return 1 if invalid or damaged else 0
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     sys.exit(main())

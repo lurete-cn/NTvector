@@ -6,7 +6,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-	// Pythonģ���ʼ������
+	// Python 模块初始化函数
 	PyMODINIT_FUNC PyInit__chacha(void);
 
 #ifdef __cplusplus

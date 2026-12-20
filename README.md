@@ -92,8 +92,15 @@ D:/Game/Minecraft/Vector/
 
 ## License
 
-Released under the [MIT License](LICENSE).
+Licensed under the **Vector License v1.3** (see [LICENSE](LICENSE)) — a restricted, permission-required license, **not** an open-source license. 中文要点见 [LICENSE](LICENSE) ANNEX B。
+
+- **Prior verbal permission required.** You must first obtain the express verbal permission of the original author before using, copying, reproducing, modifying, merging, publishing, distributing, sublicensing, selling, renting, hosting or otherwise exploiting the Software (in whole or in part) for any purpose. Silence, no reply, public availability of the code, or attribution alone is **not** permission; permission is valid only for the project, purpose and scope the author has verbally approved.
+- **Original author's right to know.** Before any release or distribution, you must inform the author of: who you are and how to contact you; your product/project name and distribution channels; whether the use is commercial; whether and how you modified the Software; the scope and term of distribution. Any material change must be reported to the author again before it takes effect. Keep a written record of the notification where possible.
+- **Original author's right to supervise.** The author may at any time inquire about, request information on, or review the manner, purpose, scope and effects of the use; you must cooperate truthfully and promptly.
+- **No illegal use; no harm to NetEase's interests.** The Software may not be used for any illegal or criminal purpose, nor in any way that harms the interests of NetEase (网易) or any third party — including cheating, cracking, modifying game data, attacking or disrupting NetEase games, servers or services, infringing NetEase's intellectual property, or violating NetEase's terms of service or game rules.
+- **Uninformed use is infringement.** If prior verbal permission has not been obtained, or the author has not been informed as required, the use is deemed infringement once discovered by the author — even if the source is attributed, the use is non-commercial, or no profit is made. The author may immediately terminate the authorization, demand that the use stop, that the Software and all derivative works be taken down and removed from every distribution channel, and that all copies be deleted, and hold the user accountable. Where the author reasonably considers the use to be illegal or harmful to NetEase's interests, the author may terminate the authorization immediately.
+- **Attribution (where use is permitted).** Every copy, modified build, derivative work and redistribution (free or paid) must visibly mark its origin with `编辑于：Vector - vtbot.cn / Adapted from Vector - vtbot.cn`, keep the original copyright notice, and must not imply that the original author endorses the modified version. Commercial use must be expressly covered by the verbal permission; white-label distribution without the mark requires a separate written license from the copyright holder.
 
 ## Disclaimer
 
-For learning and research purposes only. Use in compliance with the game's terms of service.
+For learning and research purposes only. Use in compliance with the game's terms of service and applicable laws. Nothing in this repository grants permission to cheat, crack, tamper with game data, attack or disrupt NetEase games, servers or services, or otherwise harm the interests of NetEase (网易) or any third party; any such use is prohibited, and the author may immediately terminate authorization and pursue accountability.

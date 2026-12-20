@@ -1,24 +1,218 @@
-This is free and unencumbered software released into the public domain.
+Vector License — Prior Verbal Permission & Author Right to Know
+Version 1.2  ·  Effective date: 2026-12-20
+Upstream: Vector — https://vtbot.cn
 
-Anyone is free to copy, modify, publish, use, compile, sell, or
-distribute this software, either in source code form or as a compiled
-binary, for any purpose, commercial or non-commercial, and by any
-means.
+Copyright (c) 2026 施美婷. All rights reserved.
 
-In jurisdictions that recognize copyright laws, the author or authors
-of this software dedicate any and all copyright interest in the
-software to the public domain. We make this dedication for the benefit
-of the public at large and to the detriment of our heirs and
-successors. We intend this dedication to be an overt act of
-relinquishment in perpetuity of all present and future rights to this
-software under copyright law.
+This License supersedes Version 1.1 (MIT + Attribution Requirement) in its
+entirety. Version 1.1 no longer applies to any use, copy, modification or
+distribution made on or after the effective date of this License.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
-IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY CLAIM, DAMAGES OR
-OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
-ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
-OTHER DEALINGS IN THE SOFTWARE.
+====================================================================
+PART A — PRIOR VERBAL PERMISSION AND THE AUTHOR'S RIGHT TO KNOW
+====================================================================
 
-For more information, please refer to <https://unlicense.org>
+1. Prior verbal permission is required.
+
+   You may NOT use, copy, reproduce, modify, merge, publish, distribute,
+   sublicense, sell, rent, host, or otherwise exploit the Software (Vector),
+   in whole or in part, for any purpose, unless you have FIRST obtained the
+   express verbal permission (口头许可) of the original author / copyright
+   holder.
+
+   Silence, lack of reply, a mere acknowledgement, or permission assumed from
+   the fact that the Software is publicly available does NOT count as
+   permission. Attribution alone does NOT replace permission.
+
+2. How verbal permission is obtained.
+
+   Contact the original author through the official contact channels listed
+   on https://vtbot.cn (or otherwise designated by the author) and state:
+   (a) who you are; (b) the name of your product / project; (c) whether the
+   use is commercial; (d) whether you will modify the Software; (e) how and
+   to whom you will distribute it; (f) the expected duration and scope.
+
+   Permission is valid only when the author personally gives it, and only
+   within the scope the author has verbally approved. Permission for one
+   project, purpose or scope does not cover any other project, purpose or
+   scope.
+
+3. The original author's right to know (知情权).
+
+   The original author has the right to be informed of any use of the
+   Software permitted under this License. Before any release or
+   distribution, you MUST notify the author of:
+
+   - your name / entity and a way to contact you;
+   - the name of your product or project, and where it is distributed;
+   - whether the Software was modified and what the main modifications are;
+   - whether the distribution is free or paid;
+   - the scope, channels and expected term of distribution.
+
+   Any material change to the above must be reported to the author again
+   before it takes effect. Where possible, send the notification in writing
+   (e.g. e-mail or the site's official contact) so that the author's
+   knowledge of the use can be confirmed.
+
+4. Use without the author's knowledge is infringement.
+
+   If the author has not given prior verbal permission, or has not been
+   informed of the use as required above, the author does not know of the
+   use; once the author discovers such use, it is deemed infringement
+   (视为侵权). This applies even if the source is attributed, even if the
+   use is non-commercial, and even if no profit was made.
+
+5. Infringement handling.
+
+   Where prior verbal permission has not been obtained or the author has not
+   been informed, no rights are granted to you under this License. The author
+   may demand immediate cessation of the use, removal / takedown of the
+   Software and all derivative works, deletion of all copies, and may pursue
+   legal liability for the infringement.
+
+====================================================================
+PART B — ADDITIONAL TERMS: SOURCE ATTRIBUTION
+====================================================================
+
+The terms in this Part are additional conditions to any use permitted under
+Part A. Even with the author's verbal permission and notification, the
+following still apply.
+
+1. Commercial use.
+
+   Commercial use is not granted by default. You may sell the Software, or
+   sell products, plugins, services or hosted offerings built on top of it,
+   only after obtaining the author's prior verbal permission that expressly
+   covers commercial use, and after informing the author as required in
+   Part A.
+
+2. Attribution is mandatory.
+
+   Every copy, modified build, derivative work and redistribution — whether
+   free or paid — MUST clearly mark its origin with (at minimum) the
+   following line:
+
+       编辑于：Vector - vtbot.cn / Adapted from Vector - vtbot.cn
+
+   English equivalent, accepted as an alternative:
+
+       Modified from Vector — https://vtbot.cn
+
+   You may add your own brand next to it, for example:
+
+       编辑于：Vector = vtbot.cn  |  二次开发：YourName
+
+   The line "编辑于：Vector = vtbot.cn" must not be removed, translated into
+   something unrecognisable, or replaced with a different project name.
+
+3. The marking must be VISIBLE to end users.
+
+   It must appear in the documentation and/or in a location a normal user can
+   see without reading the source code. Acceptable places include, but are
+   not limited to:
+
+   - README / 使用说明 / 教程 / wiki
+   - the project website, download page, or product / store description
+   - the in-software "About" page, startup banner, or credits screen
+   - chat group announcement, release notes, or video description used to
+     distribute the build
+   - a file named NOTICE or ATTRIBUTION shipped next to the executable
+
+   Placing the line ONLY inside source-code comments, an unused header file,
+   or the binary's metadata does NOT satisfy this term.
+
+4. Modification must not misrepresent the origin.
+
+   You may not remove or alter the original copyright notice, and you may not
+   state or imply that the original author endorses, maintains or is
+   responsible for your modified version. Your own modifications must be
+   identified as yours (for example "二次开发：YourName"), so that users can
+   tell the original project and the fork apart.
+
+5. Your own contributions.
+
+   You keep all rights to your own modifications. You may license your own
+   changes under any terms you like, as long as the parts originating from
+   Vector remain under this license and this attribution term is honoured in
+   the combined distribution.
+
+6. Third-party components.
+
+   Third-party libraries bundled with the Software remain under their own
+   licenses. See the LICENSE files inside their respective directories. This
+   license does not override them.
+
+7. Separate written license.
+
+   The copyright holder may, at their sole discretion, grant a separate
+   written license with additional or different terms (for example, to allow
+   unbranded white-label distribution). Such a license must be obtained in
+   writing from the copyright holder; nothing in this file grants it
+   implicitly.
+
+====================================================================
+PART C — TERMINATION AND INFRINGEMENT
+====================================================================
+
+1. The permission and rights under this License are conditional on full
+   compliance with Part A (prior verbal permission and the author's right to
+   know) and Part B (source attribution).
+
+2. Any of the following immediately terminates all rights granted to you and
+   constitutes infringement of the original author's rights:
+
+   (a) using, copying, modifying or distributing the Software without the
+       author's prior verbal permission;
+   (b) failing to obtain the author's knowledge / notification as required;
+   (c) distributing without the required attribution marking, or beyond the
+       scope of the permission given.
+
+3. After termination you must immediately stop all use, delete all copies of
+   the Software and derivative works in your possession or control, and
+   remove any distributed builds. Continued use or distribution may be dealt
+   with through legal channels.
+
+4. The author's right to demand cessation, removal and damages for
+   infringement is not waived and is not limited to the remedies listed in
+   this License.
+
+====================================================================
+ANNEX A — 口头许可与知情告知参考模板
+====================================================================
+
+Step 1 — 向原作者说明情况并请求口头许可：
+
+    您好，我是 ___（姓名/团队），打算基于 Vector（https://vtbot.cn）做一个
+    项目「___」。使用方式：□ 原样使用 □ 修改（主要修改：___）；用途：
+    □ 个人/非商业 □ 商业（说明：___）；分发方式：___（免费/付费、渠道、
+    范围、期限）。请问是否可以？若可以，期望的署名方式为：___。
+
+Step 2 — 原作者明确口头同意后，仍须履行知情权：
+
+    将上一步的说明、作者同意的内容、以及发布日期与渠道等告知原作者，并
+    尽量保留可核对的告知记录（如邮件、聊天记录）。任何用途、名称、范围
+    的重大变更，须在使用前再次告知原作者。
+
+如作者未回复、未明确同意，或未被告知，请勿使用、修改或分发。作者一旦发现
+即视为侵权。
+
+====================================================================
+ANNEX B — 中文要点（便于阅读，如有歧义以本文件英文条款为准）
+====================================================================
+
+- 须先取得原作者的口头许可：事先联系作者，说明你是谁、用途、是否商用、
+  是否修改、分发范围等，得到作者本人明确的口头同意后才能使用、复制、修改、
+  分发或售卖。沉默、不回复、软件公开可见、或仅在署名中标注来源，都不等于
+  许可。
+- 原作者有知情权：使用前必须告知作者你是谁、项目/产品名、用途（是否商用）、
+  是否修改及主要修改、发布渠道与范围、是否收费等；有重大变更须再次告知。
+  建议用文字方式留存告知记录。
+- 未获许可或作者不知情即视为侵权：无论是否标注来源、是否盈利、是否商业使用，
+  只要未事先取得口头许可或未告知作者，作者一旦发现即视为侵权；作者可要求
+  立即停止使用、下架、删除全部副本，并保留追究法律责任的权利。
+- 在获得口头许可并履行知情告知的前提下，仍须在用户可见位置标注来源
+  「编辑于：Vector - vtbot.cn / Adapted from Vector - vtbot.cn」，不得删除
+  原作者版权声明，也不得暗示作者为修改版背书。
+- 商业使用须在口头许可中明确覆盖；如需去除标注的白标发布，须另行取得
+  作者书面授权。
+- 本版本（1.2）自 2026-12-20 起生效，取代 1.1 版。

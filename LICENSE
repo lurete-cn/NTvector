@@ -1,12 +1,13 @@
-Vector License — Prior Verbal Permission & Author Right to Know
-Version 1.2  ·  Effective date: 2026-12-20
+Vector License — Prior Verbal Permission, Author Right to Know & Supervision
+Version 1.3  ·  Effective date: 2026-12-20
 Upstream: Vector — https://vtbot.cn
 
 Copyright (c) 2026 施美婷. All rights reserved.
 
-This License supersedes Version 1.1 (MIT + Attribution Requirement) in its
-entirety. Version 1.1 no longer applies to any use, copy, modification or
-distribution made on or after the effective date of this License.
+This License supersedes Version 1.2 and all earlier versions (including
+Version 1.1, MIT + Attribution Requirement) in their entirety. Earlier
+versions no longer apply to any use, copy, modification or distribution made
+on or after the effective date of this License.
 
 ====================================================================
 PART A — PRIOR VERBAL PERMISSION AND THE AUTHOR'S RIGHT TO KNOW
@@ -69,6 +70,31 @@ PART A — PRIOR VERBAL PERMISSION AND THE AUTHOR'S RIGHT TO KNOW
    may demand immediate cessation of the use, removal / takedown of the
    Software and all derivative works, deletion of all copies, and may pursue
    legal liability for the infringement.
+
+6. The author's right to supervise (监督权).
+
+   The original author has the right to supervise how the Software is used.
+   The author may, at any time, inquire about, request information on, or
+   review the manner, purpose, scope, environment and effects of the use, and
+   you must cooperate truthfully and promptly. The author's permission to use
+   the Software is conditioned on this right of supervision.
+
+7. Prohibited uses: illegal use and harm to NetEase's interests.
+
+   The Software may NOT be used for any illegal or criminal purpose, nor in
+   any manner that harms the interests of NetEase (网易) or of any third
+   party. This includes, without limitation: cheating, cracking, modifying
+   game data, attacking or disrupting NetEase games, servers or services,
+   infringing NetEase's intellectual property or other rights, violating
+   NetEase's terms of service or game rules, and using the Software to
+   facilitate any of the above.
+
+   Where the author reasonably considers that the Software is being used for
+   an illegal purpose or in a way that harms NetEase's interests, the author
+   may IMMEDIATELY terminate the authorization granted to you, require you to
+   stop the use at once, take down and remove the Software and all derivative
+   works from every distribution channel, delete all copies, and hold you
+   accountable for the resulting harm and legal liability.
 
 ====================================================================
 PART B — ADDITIONAL TERMS: SOURCE ATTRIBUTION
@@ -155,8 +181,9 @@ PART C — TERMINATION AND INFRINGEMENT
 ====================================================================
 
 1. The permission and rights under this License are conditional on full
-   compliance with Part A (prior verbal permission and the author's right to
-   know) and Part B (source attribution).
+   compliance with Part A (prior verbal permission, the author's right to
+   know, the author's right to supervise, and the prohibition of illegal use
+   and harm to NetEase's interests) and Part B (source attribution).
 
 2. Any of the following immediately terminates all rights granted to you and
    constitutes infringement of the original author's rights:
@@ -165,7 +192,17 @@ PART C — TERMINATION AND INFRINGEMENT
        author's prior verbal permission;
    (b) failing to obtain the author's knowledge / notification as required;
    (c) distributing without the required attribution marking, or beyond the
-       scope of the permission given.
+       scope of the permission given;
+   (d) using the Software for an illegal purpose, or in any manner that harms
+       the interests of NetEase (网易) or any third party, including the
+       prohibited uses listed in Part A section 7;
+   (e) refusing, obstructing or failing to cooperate in good faith with the
+       author's supervision under Part A section 6.
+
+   In the case of (d), the author may terminate the authorization immediately
+   and demand that you stop the use at once, take down and remove the
+   Software and all derivative works, delete all copies, and be held
+   accountable for the harm caused.
 
 3. After termination you must immediately stop all use, delete all copies of
    the Software and derivative works in your possession or control, and
@@ -185,7 +222,9 @@ Step 1 — 向原作者说明情况并请求口头许可：
     您好，我是 ___（姓名/团队），打算基于 Vector（https://vtbot.cn）做一个
     项目「___」。使用方式：□ 原样使用 □ 修改（主要修改：___）；用途：
     □ 个人/非商业 □ 商业（说明：___）；分发方式：___（免费/付费、渠道、
-    范围、期限）。请问是否可以？若可以，期望的署名方式为：___。
+    范围、期限）。本人承诺不将 Vector 用于任何非法用途，不损害网易及第三方的
+    合法权益，并接受原作者对使用方式的监督。请问是否可以？若可以，期望的
+    署名方式为：___。
 
 Step 2 — 原作者明确口头同意后，仍须履行知情权：
 
@@ -215,4 +254,12 @@ ANNEX B — 中文要点（便于阅读，如有歧义以本文件英文条款�
   原作者版权声明，也不得暗示作者为修改版背书。
 - 商业使用须在口头许可中明确覆盖；如需去除标注的白标发布，须另行取得
   作者书面授权。
-- 本版本（1.2）自 2026-12-20 起生效，取代 1.1 版。
+- 原作者有权监督使用方式：可随时询问、检查使用情况（使用方式、目的、范围、
+  影响等），使用者须如实、及时配合；如作者合理认为使用方式违法或损害网易
+  利益，可立即终止授权。
+- 禁止非法利用、损害网易利益：不得用于任何违法、犯罪目的，不得损害网易（及
+  第三方）的利益，包括但不限于作弊、破解、篡改游戏数据、攻击或干扰网易
+  游戏/服务器/服务、侵犯网易知识产权、违反网易服务条款或游戏规则等。作者
+  一旦合理认为存在上述情形，可立即终止授权，要求立刻停止使用、全渠道下架
+  删除并追究责任。
+- 本版本（1.3）自 2026-12-20 起生效，取代 1.2 及更早版本。
